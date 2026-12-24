@@ -48,6 +48,9 @@ func _vehicle(row: Dictionary) -> void:
 		for key: String in ["yaw_path", "pitch_path", "muzzle_path"]:
 			if mount[key] != "":
 				_path(root, mount[key], id)
+		_barrel(root, mount, id)
+	if id == "jet" and first != null:
+		_gear(root, first)
 	for key: String in (meta["audio"] as Dictionary):
 		if meta["audio"][key] is String:
 			_expect(load(meta["audio"][key]) is AudioStream, "%s: sound %s loads" % [id, key])
@@ -62,6 +65,41 @@ func _vehicle(row: Dictionary) -> void:
 
 func _path(root: Node, path: String, id: String) -> void:
 	_expect(root.get_node_or_null(NodePath(path)) is Node3D, "%s: node %s" % [id, path])
+
+
+## A shot leaves the muzzle along its -Z, so a gun that turns must be on the axis it turns about.
+func _barrel(root: Node, mount: Dictionary, id: String) -> void:
+	var yaw: Node3D = root.get_node_or_null(NodePath(mount["yaw_path"])) as Node3D if mount["yaw_path"] != "" else null
+	var muzzle: Node3D = root.get_node_or_null(NodePath(mount["muzzle_path"])) as Node3D if mount["muzzle_path"] != "" else null
+	if yaw == null or muzzle == null:
+		return
+	var at: Vector3 = yaw.global_transform.affine_inverse() * muzzle.global_position
+	var ahead: Vector3 = yaw.global_basis.inverse() * -muzzle.global_basis.z
+	_expect(at.z < 0.0 and absf(at.x) < 0.15, "%s: muzzle %s ahead of its pivot" % [id, at])
+	_expect(ahead.normalized().dot(Vector3.FORWARD) > 0.999, id + ": muzzle points along the barrel")
+
+
+## gs-vehicle takes the wheel rays from the first box: nose at 0.7 of its half length
+## ahead, mains 0.06 behind and 0.35 of its half width out.
+func _gear(root: Node, first: CollisionShape3D) -> void:
+	_expect(first.disabled, "jet: the measuring box does not collide")
+	var half: Vector3 = (first.shape as BoxShape3D).size * 0.5
+	var rays: Dictionary = {"GearNose": Vector2(0.0, -0.7 * half.z), "GearLeft": Vector2(-0.35 * half.x, 0.06 * half.z),
+			"GearRight": Vector2(0.35 * half.x, 0.06 * half.z)}
+	for part: String in rays:
+		var leg: MeshInstance3D = root.find_child(part, true, false) as MeshInstance3D
+		_expect(leg != null, "jet: has " + part)
+		if leg == null:
+			continue
+		# The tyre is the lowest part; the leg above it leans on braces.
+		var low: Vector3 = Vector3(0.0, INF, 0.0)
+		for point: Vector3 in leg.mesh.get_faces():
+			var at: Vector3 = leg.global_transform * point
+			if at.y < low.y:
+				low = at
+		var off: Vector2 = Vector2(low.x, low.z) - (rays[part] as Vector2)
+		_expect(absf(off.x) < 0.3 and absf(off.y) < 0.15, "jet: %s is %s from its ray" % [part, off])
+		_expect(absf(low.y + half.y + 0.2) < 0.05, "jet: %s reaches the ground, %.2f" % [part, low.y])
 
 
 ## Counts the model's textured slots and checks each file in every tier.

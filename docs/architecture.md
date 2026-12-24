@@ -45,9 +45,9 @@ Everything a vehicle is comes from the catalogue JSON. Extensions beyond gs-vehi
 ## The five
 | id | seats | notes |
 | --- | --- | --- |
-| `tank` | driver with cannon, MG gunner | tracked, pivot turn, third and first person as in Battlefield 3 |
+| `tank` | driver with cannon, MG gunner | tracked, pivot turn, third and first person |
 | `humvee` | driver, 3 passengers, roof gunner | 5 riders |
-| `jet` | pilot | Battlefield 3 style flight, cannon and missiles |
+| `jet` | pilot | arcade flight, cannon and missiles |
 | `gunboat` | driver, centre gunner, 2 passengers | water only; on land the driver stays seated and it does not move |
 | `motorcycle` | rider, pillion | leans; holding Ctrl lifts the front wheel, for jumps |
 

@@ -232,6 +232,66 @@ def cylinder(name, a, b, radius, mat, sides=20):
     return o
 
 
+def solid(name, bm, mat):
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(mat)
+    me.shade_smooth()
+    me.set_sharp_from_angle(angle=math.radians(38))
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def box(name, centre, size, mat, turn=None, bevel=0.004):
+    """A box with small bevels; `turn` is a rotation matrix about its centre."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bm.transform(Matrix.Diagonal((*size, 1.0)))
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(bevel, min(size) * 0.3), segments=1, affect="EDGES")
+    bm.transform(Matrix.Translation(Vector(centre)) @ (turn.to_4x4() if turn else Matrix()))
+    return solid(name, bm, mat)
+
+
+def beam(name, a, b, width, depth, mat):
+    """A flat bar from a to b, `width` across x."""
+    a, b = Vector(a), Vector(b)
+    turn = (b - a).to_track_quat("Z", "Y").to_matrix()
+    return box(name, (a + b) / 2, (width, depth, (b - a).length), mat, turn)
+
+
+def lathe(name, centre, profile, mat, axis="X", sides=40):
+    """Spins (offset along the axis, radius) points into a closed solid."""
+    bm = bmesh.new()
+    rings = []
+    for off, radius in profile:
+        ring = []
+        for i in range(sides if radius > 1e-6 else 1):
+            t = math.tau * i / sides
+            u, v = radius * math.cos(t), radius * math.sin(t)
+            ring.append(bm.verts.new((off, u, v) if axis == "X" else (u, v, off)))
+        rings.append(ring)
+    for a, b in zip(rings, rings[1:]):
+        for i in range(sides):
+            quad = [a[i % len(a)], a[(i + 1) % len(a)], b[(i + 1) % len(b)], b[i % len(b)]]
+            quad = [v for k, v in enumerate(quad) if v not in quad[:k]]
+            if len(quad) > 2:
+                bm.faces.new(quad)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.transform(Matrix.Translation(Vector(centre)))
+    return solid(name, bm, mat)
+
+
+def rename(parts, names):
+    """Gives materials new names; several old ones may share one new material."""
+    for o in parts:
+        for slot in o.material_slots:
+            new = names.get(slot.material.name)
+            if new:
+                slot.material = new
+
+
 def export(vid, name, roots):
     bpy.ops.object.select_all(action="DESELECT")
 
@@ -361,6 +421,21 @@ def humvee():
     lo, hi = bounds(parts["MGGun"])
     pin = Vector((ring.x, ring.y, (lo.z + hi.z) / 2))
     print("RING", ring, "GUN", lo, hi)
+    # The source parks the gun a few degrees off centre: turn the barrel to the front.
+    along = []
+    for near, far in ((0.95, 1.1), (hi.y - pin.y - 0.1, 9.0)):
+        ps = [v.co for v in parts["MGGun"].data.vertices if near < v.co.y - pin.y < far]
+        along.append(Vector([(min(p[k] for p in ps) + max(p[k] for p in ps)) / 2 for k in range(3)]))
+    base, tip = along
+    yaw = math.atan2(tip.x - base.x, tip.y - base.y)
+    turn = Matrix.Translation(ring) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Translation(-ring)
+    side = ring.x - (turn @ tip).x
+    turn = Matrix.Translation((side, 0, 0)) @ turn
+    for n in ("MGMount", "MGCrate", "MGGun"):
+        if n in parts:
+            parts[n].data.transform(turn if n != "MGMount" else Matrix.Translation((-side, 0, 0)) @ turn)
+    bore = tip.z
+    print("GUN YAW", math.degrees(yaw), "SIDE", side, "BORE", bore - pin.z)
     decimate(parts, 0.085)
     box_uv(parts.values(), textured_materials("humvee"))
     mg = empty("MGYaw", ring)
@@ -373,7 +448,7 @@ def humvee():
     bpy.data.libraries.write(os.path.join(TMP, "mg.blend"), {parts["MGGun"]}, fake_user=True)
     attach(parts["MGGun"], mgp)
     lo, hi = bounds(parts["MGGun"])
-    empty("MGMuzzle", (pin.x, hi.y + 0.03, pin.z), mgp)
+    empty("MGMuzzle", (pin.x, hi.y + 0.03, bore), mgp)
     wheels = {}
     for n in ("WheelFL", "WheelFR", "WheelRL", "WheelRR"):
         o = parts.pop(n)
@@ -395,6 +470,117 @@ def humvee():
 
 
 # --- jet --------------------------------------------------------------------------------
+ATLAS = 18.4  # metres across the airframe atlas; build_textures.py draws the same layout
+
+
+def airframe_uv(objs):
+    """Side view, plan of the top and plan of the bottom, both halves sharing each view."""
+    for o in objs:
+        me = o.data
+        uv = me.uv_layers[0].data
+        for p in me.polygons:
+            if me.materials[p.material_index].name != "airframe":
+                continue
+            n = p.normal
+            for li in p.loop_indices:
+                co = me.vertices[me.loops[li].vertex_index].co + o.location
+                if abs(n.x) > abs(n.z):
+                    v = co.z - 1.0 + 13.95
+                else:
+                    v = abs(co.x) + (0.0 if n.z > 0 else 6.95)
+                uv[li].uv = ((co.y + ATLAS / 2) / ATLAS, v / ATLAS)
+
+
+def jet_gear(frame, lift):
+    steel = material("gear_steel", (0.55, 0.57, 0.6, 1), 0.85, 0.35)
+    paint = material("gear_white", (0.62, 0.63, 0.62, 1), 0.0, 0.45)
+    dark = material("gear_brake", (0.06, 0.055, 0.05, 1), 0.8, 0.5)
+    rubber = material("gear_tyre", (0.012, 0.012, 0.012, 1), 0.0, 0.85)
+    panel = material("door_paint", (0.3, 0.32, 0.34, 1), 0.0, 0.6)
+
+    def wheel(x, y, radius, w, out):
+        """`out` is the side the hub cap faces."""
+        half = [(-0.5, 0.62), (-0.52, 0.76), (-0.49, 0.89), (-0.40, 0.965), (-0.27, 0.995), (-0.19, 1.0),
+                (-0.18, 0.975), (-0.13, 0.975), (-0.12, 1.0)]
+        tyre = half + [(-a, b) for a, b in reversed(half)]
+        rim = [(-0.5, 0.63), (-0.47, 0.57), (-0.26, 0.52), (-0.22, 0.26), (-0.4, 0.22), (-0.42, 0.0)]
+        rim += [(-a, b) for a, b in reversed(rim)]
+        c = (x, y, radius)
+        items = [lathe("t", c, [(a * w, b * radius) for a, b in tyre + tyre[:1]], rubber, sides=48),
+                 lathe("r", c, [(a * w, b * radius) for a, b in rim], paint, sides=48),
+                 lathe("b", c, [(-out * w * a, b * radius) for a, b in ((0.2, 0), (0.2, 0.5), (0.62, 0.5), (0.62, 0))], dark)]
+        for i in range(10):
+            t = math.tau * i / 10
+            at = Vector((x + out * w * 0.24, y + math.cos(t) * radius * 0.39, radius + math.sin(t) * radius * 0.39))
+            items.append(cylinder("n", at, at + Vector((out * 0.018, 0, 0)), radius * 0.035, steel, 6))
+        return items
+
+    def belly(x, y):
+        hit = frame.ray_cast(Vector((x, y, -5.0)), Vector((0, 0, 1)))
+        return hit[1].z if hit[0] else lift + 0.45
+
+    def leg(x, y, axle, piston, back):
+        """Oleo leg: cylinder, bright piston, collars, scissor links, drag brace, hose."""
+        top = belly(x, y) + 0.15
+        mid = axle + (top - axle) * 0.45
+        items = [
+            lathe("c", (x, y, 0), [(mid, 0), (mid, piston * 1.75), (mid + 0.05, piston * 1.75), (mid + 0.06, piston * 1.5),
+                                   (top - 0.32, piston * 1.5), (top - 0.3, piston * 1.9), (top - 0.22, piston * 1.9),
+                                   (top - 0.2, piston * 1.5), (top, piston * 1.5), (top, 0)], paint, "Z", 28),
+            cylinder("p", (x, y, axle), (x, y, mid + 0.02), piston, steel, 28),
+            lathe("k", (x, y, 0), [(axle - piston * 1.3, 0), (axle - piston * 1.3, piston * 1.3),
+                                   (axle + piston * 1.6, piston * 1.3), (axle + piston * 2.2, piston), ], paint, "Z", 28)]
+        knee = Vector((x, y + back * 0.2, (axle + mid) / 2 + 0.02))
+        for s in (-1, 1):
+            off = Vector((s * piston * 0.8, 0, 0))
+            items.append(beam("u", Vector((x, y + back * piston, mid + 0.02)) + off, knee + off, 0.018, 0.045, paint))
+            items.append(beam("l", Vector((x, y + back * piston, axle + 0.05)) + off, knee + off * 0.6, 0.018, 0.045, paint))
+        items.append(cylinder("j", knee - Vector((piston * 1.1, 0, 0)), knee + Vector((piston * 1.1, 0, 0)), 0.016, steel, 12))
+        foot = (x, y - back * piston, mid + 0.1)
+        up = y - back * 0.62
+        items.append(cylinder("d", foot, (x, up, belly(x, up) + 0.1), piston * 0.6, paint, 16))
+        items.append(cylinder("e", (x, y - back * 0.2, mid + 0.1 + (top - mid) * 0.2),
+                              (x, y - back * 0.45, mid + 0.1 + (top - mid) * 0.62), piston * 0.8, steel, 16))
+        hose = [Vector((x + piston * 1.6, y + back * 0.03, top - 0.1)), Vector((x + piston * 1.8, y + back * 0.05, mid)),
+                Vector((x + piston * 1.5, y + back * 0.09, (mid + axle) / 2)), Vector((x + piston * 1.2, y + back * 0.02, axle + 0.03))]
+        items += [cylinder("h", a, b, 0.009, rubber, 8) for a, b in zip(hose, hose[1:])]
+        return items, top
+
+    def door(x, y, length, drop, lean):
+        """A thin door hanging from the belly, hinges at the top."""
+        z = belly(x, y)
+        turn = Matrix.Rotation(lean, 3, "Y")
+        items = [box("o", Vector((x, y, z + 0.03)) + turn @ Vector((0, 0, -drop / 2)), (0.022, length, drop), panel, turn, 0.006)]
+        for s in (-0.32, 0.0, 0.32):
+            items.append(box("r", Vector((x, y + s * length, z + 0.03)) + turn @ Vector((-math.copysign(0.018, x), 0, -drop / 2)),
+                             (0.02, 0.03, drop * 0.86), paint, turn))
+        return items
+
+    def finish(name, at, items):
+        o = join(name, items)
+        pivot(o, at)
+        box_uv([o], set())
+
+    y, r = 4.6, 0.3
+    items, top = leg(0.0, y, r, 0.05, -1)
+    items += wheel(-0.15, y, r, 0.15, -1) + wheel(0.15, y, r, 0.15, 1)
+    items.append(cylinder("a", (-0.2, y, r), (0.2, y, r), 0.035, steel, 16))
+    items += door(-0.3, y, 0.95, 0.42, 0.12) + door(0.3, y, 0.95, 0.42, -0.12)
+    finish("GearNose", (0, y, top), items)
+    y, r = -1.7, 0.42
+    for name, side in (("GearLeft", -1), ("GearRight", 1)):
+        x = side * 1.55
+        inner = x - side * 0.26
+        items, top = leg(inner, y, r, 0.062, 1)
+        items += wheel(x, y, r, 0.27, side)
+        items.append(cylinder("a", (inner, y, r), (x + side * 0.13, y, r), 0.045, steel, 16))
+        # Side brace towards the centre line.
+        up = side * 0.8
+        items.append(cylinder("s", (inner, y, r + 0.62), (up, y, belly(up, y) + 0.08), 0.034, paint, 16))
+        items += door(x + side * 0.27, y, 1.0, 0.5, -side * 0.15)
+        finish(name, (inner, y, top), items)
+
+
 def jet():
     objs = load("jet", 90.0, 1.0)
     size = recentre(objs)
@@ -406,32 +592,26 @@ def jet():
             return "Nozzle" + ("L" if c.x < 0 else "R")
         return "Airframe"
     parts = split(objs, rule, by_island=True)
-    box_uv(parts.values(), textured_materials("jet"))
+    # The source paints the aircraft with scans of printed artwork that carry signatures,
+    # unit badges and national markings. None of it is used: these surfaces get plain
+    # materials of our own and the airframe an atlas that build_textures.py draws.
+    skin = material("airframe", (1, 1, 1, 1), 0.0, 0.6)
+    store = material("ordnance_white", (0.5, 0.51, 0.5, 1), 0.1, 0.5)
+    rename(parts.values(), {
+        "Fa18_R": skin, "Fa18_L": skin, "F15_L": skin, "F15_L.001": skin,
+        "F15_R": store, "F15_R.001": store,
+        "Nato_black": material("cockpit_black", (0.018, 0.019, 0.02, 1), 0.0, 0.7),
+        "Fa18_engine": material("nozzle_steel", (0.2, 0.19, 0.18, 1), 0.85, 0.42),
+        "screen.001": material("cockpit_screen", (0.01, 0.05, 0.03, 1), 0.0, 0.2)})
+    box_uv(parts.values(), set())
     lift = 1.05
     for o in parts.values():
         o.data.transform(Matrix.Translation((0, 0, lift)))
     size.z += lift
     bpy.context.view_layer.update()
     frame = parts["Airframe"]
-    steel = material("gear_steel", (0.55, 0.57, 0.6, 1), 0.85, 0.35)
-    rubber = material("gear_tyre", (0.012, 0.012, 0.012, 1), 0.0, 0.85)
-
-    def gear(name, x, y, radius, width):
-        hit = frame.ray_cast(Vector((x, y, -5.0)), Vector((0, 0, 1)))
-        top = hit[1].z + 0.15 if hit[0] else lift + 0.6
-        items = [cylinder("s", (x, y, radius), (x, y, top), 0.085, steel),
-                 cylinder("b", (x, y + 0.04, radius + 0.45), (x, y + 0.6, top), 0.05, steel),
-                 cylinder("a", (x - width, y, radius), (x + width, y, radius), 0.05, steel)]
-        for s in (-1, 1):
-            cx = x + s * width * 0.75
-            items.append(cylinder("t", (cx - 0.09, y, radius), (cx + 0.09, y, radius), radius, rubber, 32))
-            items.append(cylinder("h", (cx - 0.1, y, radius), (cx + 0.1, y, radius), radius * 0.45, steel))
-        o = join(name, items)
-        pivot(o, (x, y, top))
-        box_uv([o], set())
-    gear("GearNose", 0.0, 4.6, 0.3, 0.2)
-    gear("GearLeft", -1.55, -1.7, 0.42, 0.17)
-    gear("GearRight", 1.55, -1.7, 0.42, 0.17)
+    airframe_uv(parts.values())
+    jet_gear(frame, lift)
     lo, hi = bounds(parts["Canopy"])
     pivot(parts["Canopy"], (0, lo.y, lo.z))
     for n in ("NozzleL", "NozzleR"):
@@ -454,7 +634,7 @@ def gunboat():
 
     def rule(o, c, lo, hi):
         if "ensign" in o.data.materials[0].name:
-            return "Flag"
+            return None  # a national flag
         if c.y < -3.0 and c.z < 1.0 and abs(c.x) < 0.45 and hi.z < 1.25:
             return "Outboard"
         if o.name.startswith("Object_50"):
@@ -462,7 +642,8 @@ def gunboat():
         return "Hull"
     parts = split(objs, rule)
     box_uv(parts.values(), textured_materials("gunboat"))
-    for n, at in (("Flag", None), ("Outboard", None), ("Helm", None)):
+    rename(parts.values(), {"DDG51_Boat_" + n: material("boat_" + n) for n in ("fittings", "shell", "collar")})
+    for n in ("Outboard", "Helm"):
         if n in parts:
             a, b = bounds(parts[n])
             mid = (a + b) / 2
@@ -473,22 +654,50 @@ def gunboat():
     deck = hit[1].z if hit[0] else 0.7
     print("DECK", deck, "size", size)
     steel = material("pedestal_steel", (0.09, 0.095, 0.1, 1), 0.7, 0.45)
-    post = join("Pedestal", [cylinder("p", (0, gy, deck - 0.05), (0, gy, deck + 0.95), 0.07, steel),
-                             cylinder("f", (0, gy, deck - 0.05), (0, gy, deck + 0.04), 0.24, steel)])
-    box_uv([post], set())
+    pin = Vector((0, gy, deck + 1.07))
+    post = [lathe("p", (0, gy, deck), [(-0.05, 0), (-0.05, 0.26), (0.025, 0.26), (0.03, 0.17), (0.06, 0.125), (0.14, 0.085),
+                                       (0.2, 0.075), (0.8, 0.075), (0.81, 0.1), (0.88, 0.1), (0.89, 0.06), (0.92, 0.06),
+                                       (0.92, 0)], steel, "Z", 36)]
+    for i in range(8):
+        t = math.tau * (i + 0.5) / 8
+        at = Vector((math.cos(t) * 0.215, gy + math.sin(t) * 0.215, deck + 0.02))
+        post.append(cylinder("n", at, at + Vector((0, 0, 0.022)), 0.017, steel, 6))
+    for i in range(4):
+        turn = Matrix.Rotation(math.tau * i / 4, 3, "Z")
+        a, b = Vector((0.165, 0, 0.03)), Vector((0.07, 0, 0.3))
+        post.append(box("g", Vector((0, gy, deck)) + turn @ ((a + b) / 2), (0.018, 0.012, 0.28), steel,
+                        turn @ (b - a).to_track_quat("Z", "Y").to_matrix(), 0.002))
+    box_uv([join("Pedestal", post)], set())
+    # Yoke that turns with the gun, and the tray that tilts with it.
+    arm = 0.092
+    yoke = [cylinder("t", (0, gy, deck + 0.9), (0, gy, deck + 0.93), 0.115, steel, 36),
+            box("b", (0, gy, deck + 0.935), (arm * 2 + 0.03, 0.15, 0.03), steel)]
+    for s in (-1, 1):
+        yoke.append(box("a", (s * arm, gy, deck + 1.01), (0.02, 0.12, 0.17), steel))
+        yoke.append(cylinder("n", (s * (arm + 0.005), gy, pin.z), (s * (arm + 0.03), gy, pin.z), 0.026, steel, 20))
+    yoke = join("MGYoke", yoke)
+    tray = [box("t", (0, gy, pin.z - 0.13), (0.15, 0.36, 0.014), steel)]
+    for s in (-1, 1):
+        tray.append(box("l", (s * 0.078, gy, pin.z - 0.06), (0.01, 0.1, 0.15), steel))
+    tray = join("MGTray", tray)
+    box_uv([yoke, tray], set())
     with bpy.data.libraries.load(os.path.join(TMP, "mg.blend")) as (src, dst):
         dst.objects = ["MGGun"]
     gun = dst.objects[0]
     gun.parent = None
     bpy.context.scene.collection.objects.link(gun)
-    pin = Vector((0, gy, deck + 1.07))
+    # The receiver sits over the post, not in front of it.
+    gun.data.transform(Matrix.Translation((0, -0.31, 0)))
     gun.location = pin
     bpy.context.view_layer.update()
     mg = empty("MGYaw", (0, gy, deck + 0.95))
     mgp = empty("MGPitch", pin, mg)
     attach(gun, mgp)
+    attach(yoke, mg)
+    attach(tray, mgp)
     lo, hi = bounds(gun)
-    empty("MGMuzzle", (0, hi.y + 0.03, pin.z), mgp)
+    tip = [v.co.z for v in gun.data.vertices if v.co.y + pin.y > hi.y - 0.1]
+    empty("MGMuzzle", (0, hi.y + 0.03, pin.z + (min(tip) + max(tip)) / 2), mgp)
     empty("Wake", (0, -3.9, 0.3))
     export("gunboat", "gunboat", [o for o in bpy.context.scene.objects if not o.parent])
     report("gunboat", size, {"deck": round(deck, 3)})
@@ -498,12 +707,18 @@ def gunboat():
 def motorcycle():
     objs = load("motorcycle", 0.0, 0.0063)
     size = recentre(objs)
-    front_wheel = ("front tire", "front rim", "front rotor", "fromt rotor")
+    front_wheel = ("front tire", "front rim", "front rotor", "fromt rotor", "front  abs sensor ring", "front abs ring",
+                   "valve stem_")
     rear_wheel = ("rear tire", "rear wheel geometry", "rear rotor")
     fork = ("fork", "front fender", "front axle", "handlebar", "grips", "bar end", "bar clamps", "bars bolts",
-            "headlight", "Headlight", "front brake", "clutch lever", "brake lever", "upper clamps", "lower clamps",
+            "headlight", "Headlight", "front brake", "clutch lever", "clutch pivot bolt", "brake lever",
             "lower triple", "upper triple", "headlights switch", "turn signal switch", "rear turn signal.001",
-            "rear turn signal lens.001")
+            "rear turn signal lens.001", "front caliper", "front pad", "front spacer", "bleed nipple_", "lower reciever",
+            "abs sensor", "abs cable strap", "instrument", "ignition switch", "head nut", "projector backlights",
+            "led strips", "buttons", "banjo bolt_", "banjo fitting_", "clutch cable adjuster", "reach adjuster",
+            "adjustment_screw", "throttle cables boot", "throttle cables housing", "throttle cables bolts",
+            "master cylinder bolts", "left controls", "right controls", "traction control switch", "horn button",
+            "starter kill switch", "hazard lights", "ride mode")
 
     def rule(o, c, lo, hi):
         n = o.name
