@@ -10,13 +10,19 @@ colour factor. Deterministic: the same inputs give the same pixels.
 """
 import json, os, sys, glob, zlib
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 TIERS = {"low": 256, "medium": 512, "high": 1024, "very_high": 2048, "ultra": 4096}
 # Humvee materials that cover little of the vehicle.
 SMALL = ("antenna", "exhaust_pipe", "black", "metal_under", "metal_parts_black", "axis_metal", "lights_",
          "metal_lights", "mirrors", "metal_roof", "window", "crate_", "bullet", "m2hb_grips")
+# Source material -> the name build_models.py gives it.
+ALIAS = {"DDG51_Boat_" + n: "boat_" + n for n in ("fittings", "shell", "collar")}
+# Maker's names and a hull number painted into the boat's sheets: (x0, x1, y0, y1) is
+# filled from the plain strip (y2, y3) beside it. Fractions of the image, top left origin.
+PLAIN = {"boat_collar": [(0.030, 0.060, 0.480, 0.558, 0.560, 0.620), (0.030, 0.060, 0.697, 0.770, 0.640, 0.694)],
+         "boat_fittings": [(0.540, 0.745, 0.421, 0.480, 0.396, 0.419), (0.400, 0.740, 0.919, 0.993, 0.900, 0.917)]}
 Image.MAX_IMAGE_PIXELS = 4096 * 4096
 
 
@@ -77,6 +83,113 @@ def detail(kind, size=2048):
     return u8(np.dstack([albedo] * 3)), u8(n * 0.5 + 0.5), u8(orm)
 
 
+def plain(img, name):
+    """Covers the lettering listed in PLAIN, blending the edges over a few pixels."""
+    for x0, x1, y0, y1, y2, y3 in PLAIN.get(name, ()):
+        x0, x1 = (round(v * img.width) for v in (x0, x1))
+        y0, y1, y2, y3 = (round(v * img.height) for v in (y0, y1, y2, y3))
+        strip = img.crop((x0, y2, x1, y3))
+        fill = Image.new(img.mode, (x1 - x0, y1 - y0))
+        for i, y in enumerate(range(0, fill.height, strip.height)):
+            fill.paste(strip.transpose(Image.FLIP_TOP_BOTTOM) if i % 2 else strip, (0, y))
+        mask = Image.new("L", fill.size, 0)
+        mask.paste(255, (5, 5, fill.width - 5, fill.height - 5))
+        img.paste(fill, (x0, y0), mask.filter(ImageFilter.GaussianBlur(2)))
+    return img
+
+
+def airframe(size=4096, metres=18.4):
+    """(albedo, normal, orm) of the jet: panels, rivets, hatches, wear and stains, drawn
+    here. Layout as airframe_uv() in build_models.py: top, bottom and side view stacked
+    from the bottom edge, nose to the right."""
+    rng = np.random.default_rng(zlib.crc32(b"airframe"))
+    k = size / metres
+    tone = np.zeros((size, size), np.float32)
+    height = np.zeros((size, size), np.float32)
+    groove = np.zeros((size, size), np.float32)
+    rough = np.zeros((size, size), np.float32)
+    px = lambda m: int(round(m * k))
+
+    def seam(x0, y0, x1, y1, deep, w):
+        for a, b, c, d in ((x0, y0, x1, y0 + w), (x0, y0, x0 + w, y1)):
+            height[b:d, a:c] = -1.7 * deep
+            groove[b:d, a:c] = np.maximum(groove[b:d, a:c], deep)
+
+    def rivets(x0, y0, x1, y1):
+        off, step = max(4, px(0.022)), max(5, px(0.045))
+        spots = [(x, y) for x in range(x0 + off, x1 - off, step) for y in (y0 + off, y1 - off)]
+        spots += [(x, y) for y in range(y0 + off, y1 - off, step) for x in (x0 + off, x1 - off)]
+        for x, y in spots:
+            height[y - 1:y + 2, x - 1:x + 2] = 0.45
+            tone[y - 1:y + 2, x - 1:x + 2] -= 0.035
+
+    def cut(x0, y0, x1, y1, depth):
+        w, h = x1 - x0, y1 - y0
+        lim = px(rng.uniform(0.6, 1.9))
+        if max(w, h) < lim or min(w, h) < px(0.24) or depth > 9:
+            tone[y0:y1, x0:x1] += rng.normal(0, 0.008)
+            rough[y0:y1, x0:x1] += rng.normal(0, 0.03)
+            seam(x0, y0, x1, y1, 1.0, 2)
+            if rng.random() < 0.8:
+                rivets(x0, y0, x1, y1)
+            if rng.random() < 0.35 and min(w, h) > px(0.3):  # a hatch with fasteners
+                a, b = px(rng.uniform(0.12, 0.24)), px(rng.uniform(0.1, 0.18))
+                cx, cy = rng.integers(x0 + px(0.04), x1 - a - 3), rng.integers(y0 + px(0.04), y1 - b - 3)
+                tone[cy:cy + b, cx:cx + a] += rng.normal(0, 0.01)
+                seam(cx, cy, cx + a, cy + b, 0.8, 2)
+                height[cy + b:cy + b + 2, cx:cx + a] = height[cy:cy + b, cx + a:cx + a + 2] = -1.3
+                groove[cy + b:cy + b + 2, cx:cx + a] = groove[cy:cy + b, cx + a:cx + a + 2] = 0.8
+                rivets(cx, cy, cx + a, cy + b)
+            return
+        at = rng.uniform(0.35, 0.65)
+        if w * rng.uniform(0.7, 1.4) > h:
+            m = x0 + int(w * at)
+            cut(x0, y0, m, y1, depth + 1), cut(m, y0, x1, y1, depth + 1)
+        else:
+            m = y0 + int(h * at)
+            cut(x0, y0, x1, m, depth + 1), cut(x0, m, x1, y1, depth + 1)
+    radome = px(7.3 + metres / 2)
+    for lo, hi in ((0.0, 6.95), (6.95, 13.9), (13.9, metres)):
+        cut(0, px(lo), radome, px(hi), 0)
+        seam(radome, px(lo), size, px(hi), 1.0, 3)
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32) / k
+    along = x - metres / 2
+    # Distance from the centre line on the plans, height on the side view.
+    across = np.where(y < 6.95, y, np.where(y < 13.9, y - 6.95, 9.0))
+    up = np.clip((y - 13.95 - 0.7) / 1.0, 0, 1)
+    dark = np.where(y < 6.95, 1.0, np.where(y < 13.9, 0.0, up * up * (3 - 2 * up)))
+    base = 0.61 - 0.13 * dark
+    broad = noise(rng, size, 9) + 0.6 * noise(rng, size, 40)
+    mid = noise(rng, size, 160)
+    fine = noise(rng, size, 1024)
+    # Dirt drawn back by the airflow: noise stretched along the fuselage.
+    rows = noise(rng, size, 512)
+    streak = np.asarray(Image.fromarray(rows[:, ::16]).resize((size, size), Image.BICUBIC))
+    soft = np.asarray(Image.fromarray((groove * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(size / 700))) / 255.0
+    value = base + tone + broad * 0.05 + mid * 0.022 + fine * 0.014 + streak * 0.035
+    value -= groove * 0.10 + soft * 0.13
+    stain = np.clip((-along - 4.6) / 3.2, 0, 1) * np.clip(1.7 - across, 0, 1) * (0.8 + 0.4 * streak)
+    value -= stain * 0.2
+    walk = (y < 6.95) & (across > 0.75) & (across < 1.25) & (along > -3.0) & (along < 1.6)
+    value[walk] -= 0.05
+    tip = along > 7.3
+    value[tip] = (0.44 + broad * 0.03 + fine * 0.012 - groove * 0.1)[tip]
+    height += fine * 0.10 + mid * 0.08
+    r = 0.56 + rough + broad * 0.08 + mid * 0.05 + soft * 0.2 + stain * 0.12
+    r[walk] += 0.2
+    # Row 0 of an image is its top edge.
+    value, height, r, groove, stain = (a[::-1] for a in (value, height, r, groove, stain))
+    dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * 0.5
+    dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 0.5
+    n = np.dstack((-dx, dy, np.ones_like(dx)))
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+
+    def u8(a):
+        return Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
+    rgb = np.dstack((value * 0.965 + stain * 0.012, value * 0.995, value * 1.025 - stain * 0.012))
+    return u8(rgb), u8(n * 0.5 + 0.5), u8(np.dstack((1 - groove * 0.35, r, np.zeros_like(r))))
+
+
 def kind_of(name, metallic):
     low = name.lower()
     if any(w in low for w in ("rubber", "tire", "tyre", "seat", "cable")):
@@ -109,7 +222,7 @@ def sources():
     for path in sorted(glob.glob(os.path.join(SRC, "*", "x", "scene.gltf"))):
         doc = json.load(open(path))
         for m in doc.get("materials", []):
-            out[m["name"]] = (m, doc, os.path.dirname(path))
+            out[ALIAS.get(m["name"], m["name"])] = (m, doc, os.path.dirname(path))
     return out
 
 
@@ -169,19 +282,32 @@ def patch(vid, path, src, done):
 
         def file_of(tex):
             return os.path.join(sdir, sdoc["images"][sdoc["textures"][tex["index"]]["source"]]["uri"])
+
+        def sheet(img):
+            return plain(img, name)
         out = {}
-        if "baseColorTexture" in pbr:
+        if name == "airframe":
+            sets = {}
+
+            def view(i):
+                if not sets:
+                    sets.update(enumerate(airframe()))
+                return sets[i]
+            out = {"baseColorTexture": put("airframe_albedo.jpg", lambda: view(0), 4096), "metallicFactor": 0.0,
+                   "metallicRoughnessTexture": put("airframe_orm.jpg", lambda: view(2), 4096), "roughnessFactor": 1.0}
+            new["normalTexture"] = put("airframe_normal.jpg", lambda: view(1), 4096)
+        elif "baseColorTexture" in pbr:
             alpha = source.get("alphaMode") in ("BLEND", "MASK")
             fn = safe + ("_albedo.png" if alpha else "_albedo.jpg")
-            out["baseColorTexture"] = put(fn, lambda: Image.open(file_of(pbr["baseColorTexture"])).convert("RGBA" if alpha else "RGB"), cap)
+            out["baseColorTexture"] = put(fn, lambda: sheet(Image.open(file_of(pbr["baseColorTexture"])).convert("RGBA" if alpha else "RGB")), cap)
             out["baseColorFactor"] = colour
             if "metallicRoughnessTexture" in pbr:
-                out["metallicRoughnessTexture"] = put(safe + "_orm.jpg", lambda: Image.open(file_of(pbr["metallicRoughnessTexture"])).convert("RGB"), cap)
+                out["metallicRoughnessTexture"] = put(safe + "_orm.jpg", lambda: sheet(Image.open(file_of(pbr["metallicRoughnessTexture"])).convert("RGB")), cap)
                 out["metallicFactor"], out["roughnessFactor"] = metallic, rough
             else:
                 out["metallicFactor"], out["roughnessFactor"] = metallic, rough
             if "normalTexture" in source:
-                new["normalTexture"] = put(safe + "_normal.jpg", lambda: Image.open(file_of(source["normalTexture"])).convert("RGB"), cap)
+                new["normalTexture"] = put(safe + "_normal.jpg", lambda: sheet(Image.open(file_of(source["normalTexture"])).convert("RGB")), cap)
         else:
             out = {"baseColorFactor": colour, "metallicFactor": metallic, "roughnessFactor": rough}
             see_through = colour[3] < 1 or any(w in name.lower() for w in ("glass", "screen", "glow", "led", "projector", "fluid"))

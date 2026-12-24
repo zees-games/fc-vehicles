@@ -21,26 +21,28 @@ def r(v):
 
 
 class Scene:
-    def __init__(self, vid, title, lift, body="RigidBody3D", mass=1000):
-        self.vid, self.lift = vid, lift
+    def __init__(self, vid, title, lift, body="RigidBody3D", mass=1000, slide=0.0):
+        """`slide` moves the model and every ground position along z, to put its wheels under the chassis rays."""
+        self.vid, self.lift, self.slide = vid, lift, slide
         self.ext = ['[ext_resource type="PackedScene" path="%s/%s/model/%s.gltf" id="model"]' % (RES, vid, vid)]
         self.subs = []
         extra = "\nmass = %d.0" % mass
         self.nodes = ['[node name="%s" type="%s"]%s' % (title, body, extra)]
 
     def local(self, p):
-        return r((p[0], p[1] - self.lift, p[2]))
+        return r((p[0], p[1] - self.lift, p[2] + self.slide))
 
     def at(self, p):
         return "transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, %g, %g, %g)" % tuple(r(p))
 
-    def box(self, name, size, centre):
+    def box(self, name, size, centre, disabled=False):
         sid = "box%d" % len(self.subs)
         self.subs.append('[sub_resource type="BoxShape3D" id="%s"]\nsize = Vector3(%g, %g, %g)' % ((sid,) + tuple(size)))
-        self.nodes.append('[node name="%s" type="CollisionShape3D" parent="."]\n%s\nshape = SubResource("%s")' % (name, self.at(self.local(centre)), sid))
+        self.nodes.append('[node name="%s" type="CollisionShape3D" parent="."]\n%s\nshape = SubResource("%s")%s'
+                          % (name, self.at(self.local(centre)), sid, "\ndisabled = true" if disabled else ""))
 
     def model(self):
-        self.nodes.append('[node name="Model" parent="." instance=ExtResource("model")]\n' + self.at((0, -self.lift, 0)))
+        self.nodes.append('[node name="Model" parent="." instance=ExtResource("model")]\n' + self.at(self.local((0, 0, 0))))
 
     def marker(self, parent, name, pos):
         """pos is already relative to `parent`."""
@@ -155,10 +157,18 @@ def humvee():
 
 
 def jet():
-    s = Scene("jet", "Jet", 1.2, mass=9000)
-    s.box("Hull", (8.86, 2.0, 13.14), (0, 1.2, 0))
-    s.box("Wings", (13.4, 0.35, 3.6), (0, 2.1, 1.2))
-    s.box("Tail", (4.6, 2.2, 2.6), (0, 3.6, 5.6))
+    s = Scene("jet", "Jet", 1.2, mass=9000, slide=-1.2)
+    # The chassis measures the first box for its wheel rays (nose 0.7 of the half length
+    # ahead, mains 0.06 behind and 0.35 of the half width out); this one puts them on the
+    # visible wheels and collides with nothing. The boxes after it are the aircraft.
+    s.box("ChassisSize", (8.86, 2.0, 16.6), (0, 1.2, 1.2), disabled=True)
+    s.box("Nose", (1.2, 1.5, 4.6), (0, 2.1, -6.6))
+    s.box("Hull", (2.4, 1.9, 5.0), (0, 2.35, -1.9))
+    s.box("Engines", (3.4, 1.5, 7.2), (0, 2.0, 4.2))
+    s.box("Wings", (13.4, 0.5, 3.8), (0, 2.0, 1.9))
+    s.box("Tailplane", (7.6, 0.3, 2.8), (0, 2.1, 7.4))
+    s.box("FinLeft", (0.9, 2.2, 3.0), (-1.45, 3.7, 5.6))
+    s.box("FinRight", (0.9, 2.2, 3.0), (1.45, 3.7, 5.6))
     s.model()
     seats = [("pilot", "Pilot", True, True, "Seats", (0, 2.1, -3.4), "Seats", (0, 2.78, -3.55),
               [(-3.0, -5.0), (3.0, -5.0), (0, -10.5)])]
