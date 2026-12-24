@@ -139,10 +139,10 @@ def humvee():
         s.wheel(key, hub, 0.461, front, True)
     left = [(-2.0, -0.3), (-2.0, 1.0), (2.0, -0.3), (0, 3.2)]
     right = [(2.0, -0.3), (2.0, 1.0), (-2.0, -0.3), (0, 3.2)]
-    seats = [("driver", "Driver", True, False, "Seats", (-0.55, 0.95, -0.2), "Seats", (-0.55, 1.75, -0.35), left)]
+    seats = [("driver", "Driver", True, False, "Seats", (-0.55, 0.8, -0.2), "Seats", (-0.55, 1.56, -0.35), left)]
     for sid, label, x, z, ex in (("front_passenger", "Front passenger", 0.55, -0.2, right),
                                  ("rear_left", "Rear left", -0.55, 0.85, left), ("rear_right", "Rear right", 0.55, 0.85, right)):
-        seats.append((sid, label, False, False, "Seats", (x, 0.95, z), "Seats", (x, 1.75, z - 0.15), ex))
+        seats.append((sid, label, False, False, "Seats", (x, 0.8, z), "Seats", (x, 1.56, z - 0.15), ex))
     seats.append(("gunner", "Roof gunner", False, True, "Model/MGYaw", (0, -0.85, 0.55),
                   "Model/MGYaw/MGPitch", (0, 0.28, 0.55), [(2.0, 0.5), (-2.0, 0.5), (0, 3.2)]))
     mounts = [mount("mg", "gunner", "Model/MGYaw", "Model/MGYaw/MGPitch", "Model/MGYaw/MGPitch/MGMuzzle",
@@ -170,7 +170,7 @@ def jet():
     s.box("FinLeft", (0.9, 2.2, 3.0), (-1.45, 3.7, 5.6))
     s.box("FinRight", (0.9, 2.2, 3.0), (1.45, 3.7, 5.6))
     s.model()
-    seats = [("pilot", "Pilot", True, True, "Seats", (0, 2.1, -3.4), "Seats", (0, 2.78, -3.55),
+    seats = [("pilot", "Pilot", True, True, "Seats", (0, 2.55, -3.5), "Seats", (0, 3.2, -3.65),
               [(-3.0, -5.0), (3.0, -5.0), (0, -10.5)])]
     mounts = [
         mount("cannon", "pilot", "", "", "Model/CannonMuzzle", 0, 0, 0, 0, "mg", 28, 0.6, 1800, 1000, 500, 8.0),
