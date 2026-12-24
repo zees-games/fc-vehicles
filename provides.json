@@ -1,0 +1,18 @@
+{
+	"schema": 1,
+	"title": "FC Vehicles",
+	"kinds": ["vehicle"],
+	"games": "*",
+	"categories": [
+		{"id": "land", "name": "Land"},
+		{"id": "air", "name": "Air"},
+		{"id": "water", "name": "Water"}
+	],
+	"entries": [
+		{"id": "tank", "name": "Battle tank", "kind": "vehicle", "category": "land"},
+		{"id": "humvee", "name": "Humvee", "kind": "vehicle", "category": "land"},
+		{"id": "jet", "name": "Strike jet", "kind": "vehicle", "category": "air"},
+		{"id": "gunboat", "name": "Gunboat", "kind": "vehicle", "category": "water"},
+		{"id": "motorcycle", "name": "Motorcycle", "kind": "vehicle", "category": "land"}
+	]
+}

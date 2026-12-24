@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""Writes the five scenes, the catalogue and the credit files.
+
+    python3 tools/build_catalogue.py
+
+Positions below are "ground" coordinates (y = 0 is the ground, -Z forward). A scene's
+root sits at the centre of its hull box, `LIFT` above the ground, which is what the
+rigid chassis expect. Edit here and rerun; the .tscn files are output.
+Sound files are listed in the catalogue only when they exist.
+"""
+import json, os
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ADDON = os.path.join(ROOT, "addons/fc_vehicles")
+RES = "res://addons/fc_vehicles"
+CHASSIS = "res://addons/gs_vehicle/runtime/gs_vehicle_%s.gd"
+
+
+def r(v):
+    return [round(c, 3) for c in v]
+
+
+class Scene:
+    def __init__(self, vid, title, lift, body="RigidBody3D", mass=1000):
+        self.vid, self.lift = vid, lift
+        self.ext = ['[ext_resource type="PackedScene" path="%s/%s/model/%s.gltf" id="model"]' % (RES, vid, vid)]
+        self.subs = []
+        extra = "\nmass = %d.0" % mass
+        self.nodes = ['[node name="%s" type="%s"]%s' % (title, body, extra)]
+
+    def local(self, p):
+        return r((p[0], p[1] - self.lift, p[2]))
+
+    def at(self, p):
+        return "transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, %g, %g, %g)" % tuple(r(p))
+
+    def box(self, name, size, centre):
+        sid = "box%d" % len(self.subs)
+        self.subs.append('[sub_resource type="BoxShape3D" id="%s"]\nsize = Vector3(%g, %g, %g)' % ((sid,) + tuple(size)))
+        self.nodes.append('[node name="%s" type="CollisionShape3D" parent="."]\n%s\nshape = SubResource("%s")' % (name, self.at(self.local(centre)), sid))
+
+    def model(self):
+        self.nodes.append('[node name="Model" parent="." instance=ExtResource("model")]\n' + self.at((0, -self.lift, 0)))
+
+    def marker(self, parent, name, pos):
+        """pos is already relative to `parent`."""
+        self.nodes.append('[node name="%s" type="Marker3D" parent="%s"]\n%s' % (name, parent, self.at(pos)))
+
+    def group(self, name):
+        self.nodes.append('[node name="%s" type="Node3D" parent="."]' % name)
+
+    def wheel(self, key, hub, radius, steer, drive):
+        name = "Wheel" + key.upper()
+        self.ext.append('[ext_resource type="PackedScene" path="%s/%s/model/wheel_%s.gltf" id="wheel_%s"]' % (RES, self.vid, key, key))
+        flags = ("\nuse_as_steering = true" if steer else "") + ("\nuse_as_traction = true" if drive else "")
+        self.nodes.append('[node name="%s" type="VehicleWheel3D" parent="."]\n%s\nwheel_radius = %g\nwheel_rest_length = 0.15%s'
+                          % (name, self.at(self.local((hub[0], hub[1] + 0.1, hub[2]))), radius, flags))
+        self.nodes.append('[node name="Visual" parent="%s" instance=ExtResource("wheel_%s")]' % (name, key))
+
+    def save(self):
+        head = "[gd_scene load_steps=%d format=3]" % (len(self.ext) + len(self.subs) + 1)
+        with open(os.path.join(ADDON, self.vid, self.vid + ".tscn"), "w") as f:
+            f.write("\n\n".join([head, "\n".join(self.ext)] + self.subs + self.nodes) + "\n")
+
+
+def build(vid, name, category, chassis, scene, seats, mounts, third, audio, tuning, extra, health, cost, kind=2):
+    """seats: (id, label, drives, fire, attach parent, attach pos, eye parent, eye pos, exits in ground x/z)."""
+    scene.group("Seats")
+    rows = []
+    for sid, label, drives, fire, attach, apos, eye, epos, exits in seats:
+        marker = "".join(w.title() for w in sid.split("_"))
+        scene.marker(attach, marker + "Seat", scene.local(apos) if attach == "Seats" else apos)
+        scene.marker(eye, marker + "Eye", scene.local(epos) if eye == "Seats" else epos)
+        rows.append({
+            "id": sid, "name": label, "drives": drives, "attach": "%s/%sSeat" % (attach, marker), "offset": [0, 0, 0],
+            "aim": True, "fire": fire, "yaw_limit": 180 if fire or not drives else 100,
+            "exits": [scene.local((x, 0.1, z)) for x, z in exits], "clearance": 0.45, "height": 1.8,
+            "meta": {"cameras": {"third": third, "first": {"path": "%s/%sEye" % (eye, marker)}}},
+        })
+    scene.save()
+    sounds = {k: "%s/sounds/%s" % (RES, v) for k, v in audio.items() if os.path.exists(os.path.join(ADDON, "sounds", v))}
+    meta = {
+        "mounts": mounts,
+        "cameras": rows[0]["meta"]["cameras"],
+        "audio": dict(sounds, top_speed_mps=tuning["top_speed"]),
+        "textures": {t: "%s/%s/textures/%s" % (RES, vid, t) for t in ("low", "medium", "high", "very_high", "ultra")},
+    }
+    meta.update(extra)
+    return {"id": vid, "name": name, "scene": "%s/%s/%s.tscn" % (RES, vid, vid), "category": category, "kind": kind,
+            "chassis": CHASSIS % chassis, "cost": cost, "health": health, "enabled": True, "tuning": tuning,
+            "seats": rows, "meta": meta}
+
+
+def mount(mid, seat, yaw, pitch, muzzle, yaw_limit, lo, hi, traverse, kind, damage, splash, rof, speed, mag, reload):
+    return {"id": mid, "seat": seat, "yaw_path": yaw, "pitch_path": pitch, "muzzle_path": muzzle,
+            "yaw_limit_deg": yaw_limit, "pitch_min_deg": lo, "pitch_max_deg": hi, "traverse_deg_s": traverse,
+            "weapon": {"kind": kind, "damage": damage, "splash_m": splash, "rof_rpm": rof, "speed_mps": speed,
+                       "magazine": mag, "reload_s": reload}}
+
+
+def tank():
+    s = Scene("tank", "Tank", 0.75, mass=20000)
+    s.box("Hull", (3.5, 1.2, 7.0), (0, 0.75, 0))
+    s.box("TurretShape", (2.6, 0.9, 3.6), (0, 2.2, 0))
+    s.model()
+    turret = (0, 1.74, -0.13)
+    mg_pitch = (-0.72, 3.14, -1.18)
+    mg_yaw = (-0.72, 2.8, -1.18)
+    exits = [(-2.6, -1.5), (2.6, -1.5), (-2.6, 1.5), (2.6, 1.5), (0, 5.2)]
+    seats = [
+        ("driver", "Driver", True, True, "Seats", (0, 1.0, -2.8), "Model/Turret/Gun", (0.55, 0.55, -0.4), exits),
+        ("gunner", "Machine gunner", False, True, "Model/Turret/MGYaw", (0, -0.7, 0.55),
+         "Model/Turret/MGYaw/MGPitch", (0, 0.28, 0.5), exits),
+    ]
+    mounts = [
+        mount("cannon", "driver", "Model/Turret", "Model/Turret/Gun", "Model/Turret/Gun/Muzzle",
+              180, -8, 20, 35, "cannon", 320, 5.0, 12, 250, 40, 5.0),
+        mount("mg", "gunner", "Model/Turret/MGYaw", "Model/Turret/MGYaw/MGPitch", "Model/Turret/MGYaw/MGPitch/MGMuzzle",
+              180, -10, 45, 140, "mg", 14, 0.0, 600, 700, 200, 5.0),
+    ]
+    tuning = {"mass": 20000, "engine_force": 100000, "top_speed": 16, "reverse_fraction": 0.45, "brake_force": 90000,
+              "suspension_travel": 0.3, "suspension_stiffness": 50, "damping_compression": 0.6, "damping_relaxation": 0.8,
+              "linear_damp": 0.05, "max_exit_speed": 4}
+    audio = {"engine_idle": "tank_idle.ogg", "engine_load": "tank_load.ogg", "tracks": "tank_tracks.ogg",
+             "cannon": "cannon.ogg", "mg": "mg.ogg", "horn": "horn.ogg", "explosion": "explosion.ogg"}
+    return build("tank", "Battle tank", "land", "tracked", s, seats, mounts, {"distance": 11.0, "height": 4.2}, audio,
+                 tuning, {"chassis": {"road_wheels": 6, "turn_rate_deg": 40}}, 1500, 40)
+
+
+def humvee():
+    s = Scene("humvee", "Humvee", 1.1, body="VehicleBody3D", mass=2600)
+    s.box("Hull", (2.2, 1.1, 4.6), (0, 1.15, 0))
+    s.box("Cab", (2.1, 0.45, 2.4), (0, 1.9, 0.2))
+    s.model()
+    for key, hub, front in (("fl", (-0.911, 0.461, -1.898), True), ("fr", (0.911, 0.461, -1.833), True),
+                            ("rl", (-0.904, 0.461, 1.473), False), ("rr", (0.904, 0.461, 1.473), False)):
+        s.wheel(key, hub, 0.461, front, True)
+    left = [(-2.0, -0.3), (-2.0, 1.0), (2.0, -0.3), (0, 3.2)]
+    right = [(2.0, -0.3), (2.0, 1.0), (-2.0, -0.3), (0, 3.2)]
+    seats = [("driver", "Driver", True, False, "Seats", (-0.55, 0.95, -0.2), "Seats", (-0.55, 1.75, -0.35), left)]
+    for sid, label, x, z, ex in (("front_passenger", "Front passenger", 0.55, -0.2, right),
+                                 ("rear_left", "Rear left", -0.55, 0.85, left), ("rear_right", "Rear right", 0.55, 0.85, right)):
+        seats.append((sid, label, False, False, "Seats", (x, 0.95, z), "Seats", (x, 1.75, z - 0.15), ex))
+    seats.append(("gunner", "Roof gunner", False, True, "Model/MGYaw", (0, -0.85, 0.55),
+                  "Model/MGYaw/MGPitch", (0, 0.28, 0.55), [(2.0, 0.5), (-2.0, 0.5), (0, 3.2)]))
+    mounts = [mount("mg", "gunner", "Model/MGYaw", "Model/MGYaw/MGPitch", "Model/MGYaw/MGPitch/MGMuzzle",
+                    180, -10, 45, 120, "mg", 22, 0.0, 550, 750, 200, 5.0)]
+    tuning = {"mass": 2600, "engine_force": 6500, "top_speed": 30, "brake_force": 14000, "handbrake_force": 16000,
+              "steering_limit_deg": 32, "suspension_travel": 0.3, "suspension_stiffness": 40, "friction_slip": 3.0,
+              "centre_of_mass_drop": 0.5, "max_exit_speed": 6}
+    audio = {"engine_idle": "diesel_idle.ogg", "engine_load": "diesel_load.ogg", "mg": "mg.ogg", "horn": "horn.ogg",
+             "explosion": "explosion.ogg"}
+    return build("humvee", "Humvee", "land", "wheeled", s, seats, mounts, {"distance": 7.5, "height": 3.0}, audio,
+                 tuning, {}, 600, 18, kind=0)
+
+
+def jet():
+    s = Scene("jet", "Jet", 1.2, mass=9000)
+    s.box("Hull", (8.86, 2.0, 13.14), (0, 1.2, 0))
+    s.box("Wings", (13.4, 0.35, 3.6), (0, 2.1, 1.2))
+    s.box("Tail", (4.6, 2.2, 2.6), (0, 3.6, 5.6))
+    s.model()
+    seats = [("pilot", "Pilot", True, True, "Seats", (0, 2.1, -3.4), "Seats", (0, 2.78, -3.55),
+              [(-3.0, -5.0), (3.0, -5.0), (0, -10.5)])]
+    mounts = [
+        mount("cannon", "pilot", "", "", "Model/CannonMuzzle", 0, 0, 0, 0, "mg", 28, 0.6, 1800, 1000, 500, 8.0),
+        mount("missile_left", "pilot", "", "", "Model/MissileMuzzleL", 0, 0, 0, 0, "missile", 260, 7.0, 40, 220, 4, 12.0),
+        mount("missile_right", "pilot", "", "", "Model/MissileMuzzleR", 0, 0, 0, 0, "missile", 260, 7.0, 40, 220, 4, 12.0),
+    ]
+    tuning = {"mass": 9000, "engine_force": 70000, "top_speed": 200, "brake_force": 40000, "suspension_travel": 0.4,
+              "suspension_stiffness": 45, "damping_compression": 0.7, "damping_relaxation": 0.85, "linear_damp": 0.0,
+              "max_exit_speed": 4, "allow_exit_when_inverted": True}
+    audio = {"engine_idle": "jet_idle.ogg", "engine_load": "jet_load.ogg", "cannon": "mg.ogg", "missile": "missile.ogg",
+             "explosion": "explosion.ogg"}
+    return build("jet", "Strike jet", "air", "jet", s, seats, mounts, {"distance": 22.0, "height": 5.5}, audio,
+                 tuning, {}, 500, 45)
+
+
+def gunboat():
+    s = Scene("gunboat", "Gunboat", 0.6, mass=2500)
+    s.box("Hull", (2.5, 1.2, 7.2), (0, 0.6, 0))
+    s.model()
+    exits = [(-1.9, 1.0), (1.9, 1.0), (-1.9, -1.5), (1.9, -1.5), (0, 4.6)]
+    seats = [
+        ("driver", "Driver", True, False, "Seats", (0.17, 1.2, 0.85), "Seats", (0.17, 2.3, 0.75), exits),
+        ("gunner", "Gunner", False, True, "Model/MGYaw", (0, -0.55, 0.6), "Model/MGYaw/MGPitch", (0, 0.28, 0.55), exits),
+        ("passenger_left", "Left passenger", False, False, "Seats", (-0.6, 1.0, 1.8), "Seats", (-0.6, 1.75, 1.7), exits),
+        ("passenger_right", "Right passenger", False, False, "Seats", (0.6, 1.0, 1.8), "Seats", (0.6, 1.75, 1.7), exits),
+    ]
+    mounts = [mount("mg", "gunner", "Model/MGYaw", "Model/MGYaw/MGPitch", "Model/MGYaw/MGPitch/MGMuzzle",
+                    150, -10, 45, 120, "mg", 22, 0.0, 550, 750, 200, 5.0)]
+    tuning = {"mass": 2500, "engine_force": 14000, "top_speed": 18, "reverse_fraction": 0.3, "brake_force": 9000,
+              "linear_damp": 0.1, "max_exit_speed": 6}
+    audio = {"engine_idle": "boat_idle.ogg", "engine_load": "boat_load.ogg", "mg": "mg.ogg", "horn": "horn.ogg",
+             "explosion": "explosion.ogg"}
+    return build("gunboat", "Gunboat", "water", "boat", s, seats, mounts, {"distance": 10.0, "height": 3.8}, audio,
+                 tuning, {"chassis": {"draft": 0.4}, "water_only": True}, 700, 20)
+
+
+def motorcycle():
+    s = Scene("motorcycle", "Motorcycle", 0.45, mass=260)
+    s.box("Hull", (0.4, 0.7, 1.65), (0, 0.45, 0))
+    s.model()
+    exits = [(-1.1, 0), (1.1, 0), (0, 1.8), (0, -1.8)]
+    seats = [
+        ("rider", "Rider", True, False, "Seats", (0, 0.82, 0.12), "Seats", (0, 1.48, -0.05), exits),
+        ("pillion", "Pillion", False, False, "Seats", (0, 0.92, 0.48), "Seats", (0, 1.6, 0.35), exits),
+    ]
+    tuning = {"mass": 260, "engine_force": 3200, "top_speed": 38, "reverse_fraction": 0.1, "brake_force": 3000,
+              "steering_limit_deg": 34, "suspension_travel": 0.2, "suspension_stiffness": 45, "max_exit_speed": 8}
+    audio = {"engine_idle": "bike_idle.ogg", "engine_load": "bike_load.ogg", "horn": "horn.ogg",
+             "explosion": "explosion.ogg"}
+    return build("motorcycle", "Motorcycle", "land", "bike", s, seats, [], {"distance": 4.5, "height": 1.7}, audio,
+                 tuning, {}, 150, 8)
+
+
+def dump(path, data):
+    with open(path, "w") as f:
+        json.dump(data, f, indent=1)
+        f.write("\n")
+
+
+def main():
+    vehicles = [tank(), humvee(), jet(), gunboat(), motorcycle()]
+    dump(os.path.join(ADDON, "catalogue.json"), {"format": 1, "vehicles": vehicles, "meta": {}})
+    assets = json.load(open(os.path.join(ROOT, "tools/assets.json")))
+    dump(os.path.join(ADDON, "credits.json"), assets)
+    own = {"paths": [""], "licence": "MIT", "author": "TMC", "url": "https://github.com/zees-games/fc-vehicles",
+           "title": "fc-vehicles (original content)"}
+    dump(os.path.join(ROOT, "licence.json"), [own] + assets)
+    lines = ["Every third-party file in this repository. Generated from `tools/assets.json`.", "",
+             "| Files | Title | Author | Licence | Source | Changes |", "| --- | --- | --- | --- | --- | --- |"]
+    for a in assets:
+        lines.append("| %s | %s | %s | %s | [link](%s) | %s |" % (
+            ", ".join("`%s`" % p for p in a["paths"]), a["title"], a["author"], a["licence"], a["url"], a.get("changes", "")))
+    open(os.path.join(ROOT, "CREDITS.md"), "w").write("\n".join(lines) + "\n")
+
+
+main()

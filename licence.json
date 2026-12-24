@@ -1,0 +1,226 @@
+[
+ {
+  "paths": [
+   ""
+  ],
+  "licence": "MIT",
+  "author": "TMC",
+  "url": "https://github.com/zees-games/fc-vehicles",
+  "title": "fc-vehicles (original content)"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/tank/model",
+   "addons/fc_vehicles/tank/textures"
+  ],
+  "title": "Challenger II",
+  "author": "buh (https://sketchfab.com/buh-late)",
+  "licence": "CC-BY-4.0",
+  "url": "https://sketchfab.com/3d-models/challenger-ii-f7869d0d85ff4a65b2e1333ab00b25cf",
+  "changes": "Split into hull, turret, gun, tracks and wheels; machine gun mount made separately movable; recentred; texture tiers"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/humvee/model",
+   "addons/fc_vehicles/humvee/textures"
+  ],
+  "title": "Humvee",
+  "author": "8sianDude (https://sketchfab.com/haoliu95)",
+  "licence": "CC-BY-4.0",
+  "url": "https://sketchfab.com/3d-models/humvee-ec74fee2b99546b0a7065d134e84af91",
+  "changes": "Wheels and roof gun split out; decimated; texture tiers"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/jet/model",
+   "addons/fc_vehicles/jet/textures"
+  ],
+  "title": "Boeing F/A-18E/F \"Super Hornet\"",
+  "author": "andertan",
+  "licence": "CC-BY-4.0",
+  "url": "https://sketchfab.com/3d-models/boeing-fa-18ef-super-hornet-f71e9fea01e24fea9b1b380161d21d38",
+  "changes": "Canopy, nozzles split out; landing gear and muzzle points added; detail maps on flat materials; texture tiers"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/gunboat/model",
+   "addons/fc_vehicles/gunboat/textures"
+  ],
+  "title": "navy Boat v2",
+  "author": "PVE-visp",
+  "licence": "CC-BY-4.0",
+  "url": "https://sketchfab.com/3d-models/navy-boat-v2-fe467c8f443d45d887d70937c7a63c20",
+  "changes": "Rescaled and split; machine gun (from the Humvee model) on a new pedestal; texture tiers"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/motorcycle/model",
+   "addons/fc_vehicles/motorcycle/textures"
+  ],
+  "title": "Three Cylinder Naked Street Bike",
+  "author": "Jamie Hamel-Smith (https://sketchfab.com/jamie3d)",
+  "licence": "CC-BY-4.0",
+  "url": "https://sketchfab.com/3d-models/three-cylinder-naked-street-bike-0897a975845647919728095d117a6255",
+  "changes": "Fork, wheels and kickstand split out; decimated; detail maps on flat materials"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/tank_idle.ogg"
+  ],
+  "title": "tank_engine.wav",
+  "author": "monosfera",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/monosfera/sounds/572294/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/tank_load.ogg"
+  ],
+  "title": "Large diesel truck or APC accelerating, Saravena",
+  "author": "kyles",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/kyles/sounds/405086/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/tank_tracks.ogg"
+  ],
+  "title": "t26_moving_01.wav",
+  "author": "greatmganga",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/greatmganga/sounds/329800/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/jet_idle.ogg"
+  ],
+  "title": "engine.wav",
+  "author": "wmquincy101",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/wmquincy101/sounds/333104/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/jet_load.ogg"
+  ],
+  "title": "Afterburner sound.wav",
+  "author": "StoneyJ",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/StoneyJ/sounds/104883/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/diesel_idle.ogg"
+  ],
+  "title": "Diesel Truck Idling Front.wav",
+  "author": "ibirdfilm",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/ibirdfilm/sounds/128160/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/diesel_load.ogg"
+  ],
+  "title": "engine4_loop.wav",
+  "author": "ReadeOnly",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/ReadeOnly/sounds/186934/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/boat_idle.ogg"
+  ],
+  "title": "Large Ship Engine Idle",
+  "author": "Suhuy",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/Suhuy/sounds/715171/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/boat_load.ogg"
+  ],
+  "title": "outboard motor boat onboard high speed.flac",
+  "author": "kyles",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/kyles/sounds/637744/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/bike_idle.ogg"
+  ],
+  "title": "Motorcycle_Yamaha_Tenere_250CC_Enduro_Idle.wav",
+  "author": "Singular_Estudio",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/Singular_Estudio/sounds/510231/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/bike_load.ogg"
+  ],
+  "title": "Motorcycle Accelerate and Cruise 24-sec",
+  "author": "brucehep",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/brucehep/sounds/724077/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/cannon.ogg"
+  ],
+  "title": "Tank Shots",
+  "author": "qubodup",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/qubodup/sounds/239135/",
+  "changes": "From the hq preview: cut, mixed to mono, levelled and trimmed to one shot"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/mg.ogg"
+  ],
+  "title": "Heavy Machine Gun",
+  "author": "ShawnyBoy",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/ShawnyBoy/sounds/165394/",
+  "changes": "From the hq preview: cut, mixed to mono, levelled and trimmed to one shot"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/horn.ogg"
+  ],
+  "title": "truck real horn honk quick polite warning.flac",
+  "author": "kyles",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/kyles/sounds/637923/",
+  "changes": "From the hq preview: cut, mixed to mono, levelled and trimmed to one shot"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/explosion.ogg"
+  ],
+  "title": "Large explosion",
+  "author": "SamsterBirdies",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/SamsterBirdies/sounds/592000/",
+  "changes": "From the hq preview: cut, mixed to mono, levelled and trimmed to one shot"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/missile.ogg"
+  ],
+  "title": "M142 HIMARS Rocket Launch 8",
+  "author": "qubodup",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/qubodup/sounds/854476/",
+  "changes": "From the hq preview: cut, mixed to mono, levelled and trimmed to one shot"
+ }
+]
