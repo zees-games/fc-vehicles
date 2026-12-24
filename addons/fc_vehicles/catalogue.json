@@ -1,0 +1,1124 @@
+{
+ "format": 1,
+ "vehicles": [
+  {
+   "id": "tank",
+   "name": "Battle tank",
+   "scene": "res://addons/fc_vehicles/tank/tank.tscn",
+   "category": "land",
+   "kind": 2,
+   "chassis": "res://addons/gs_vehicle/runtime/gs_vehicle_tracked.gd",
+   "cost": 40,
+   "health": 1500,
+   "enabled": true,
+   "tuning": {
+    "mass": 20000,
+    "engine_force": 100000,
+    "top_speed": 16,
+    "reverse_fraction": 0.45,
+    "brake_force": 90000,
+    "suspension_travel": 0.3,
+    "suspension_stiffness": 50,
+    "damping_compression": 0.6,
+    "damping_relaxation": 0.8,
+    "linear_damp": 0.05,
+    "max_exit_speed": 4
+   },
+   "seats": [
+    {
+     "id": "driver",
+     "name": "Driver",
+     "drives": true,
+     "attach": "Seats/DriverSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": true,
+     "yaw_limit": 180,
+     "exits": [
+      [
+       -2.6,
+       -0.65,
+       -1.5
+      ],
+      [
+       2.6,
+       -0.65,
+       -1.5
+      ],
+      [
+       -2.6,
+       -0.65,
+       1.5
+      ],
+      [
+       2.6,
+       -0.65,
+       1.5
+      ],
+      [
+       0,
+       -0.65,
+       5.2
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 11.0,
+        "height": 4.2
+       },
+       "first": {
+        "path": "Model/Turret/Gun/DriverEye"
+       }
+      }
+     }
+    },
+    {
+     "id": "gunner",
+     "name": "Machine gunner",
+     "drives": false,
+     "attach": "Model/Turret/MGYaw/GunnerSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": true,
+     "yaw_limit": 180,
+     "exits": [
+      [
+       -2.6,
+       -0.65,
+       -1.5
+      ],
+      [
+       2.6,
+       -0.65,
+       -1.5
+      ],
+      [
+       -2.6,
+       -0.65,
+       1.5
+      ],
+      [
+       2.6,
+       -0.65,
+       1.5
+      ],
+      [
+       0,
+       -0.65,
+       5.2
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 11.0,
+        "height": 4.2
+       },
+       "first": {
+        "path": "Model/Turret/MGYaw/MGPitch/GunnerEye"
+       }
+      }
+     }
+    }
+   ],
+   "meta": {
+    "mounts": [
+     {
+      "id": "cannon",
+      "seat": "driver",
+      "yaw_path": "Model/Turret",
+      "pitch_path": "Model/Turret/Gun",
+      "muzzle_path": "Model/Turret/Gun/Muzzle",
+      "yaw_limit_deg": 180,
+      "pitch_min_deg": -8,
+      "pitch_max_deg": 20,
+      "traverse_deg_s": 35,
+      "weapon": {
+       "kind": "cannon",
+       "damage": 320,
+       "splash_m": 5.0,
+       "rof_rpm": 12,
+       "speed_mps": 250,
+       "magazine": 40,
+       "reload_s": 5.0
+      }
+     },
+     {
+      "id": "mg",
+      "seat": "gunner",
+      "yaw_path": "Model/Turret/MGYaw",
+      "pitch_path": "Model/Turret/MGYaw/MGPitch",
+      "muzzle_path": "Model/Turret/MGYaw/MGPitch/MGMuzzle",
+      "yaw_limit_deg": 180,
+      "pitch_min_deg": -10,
+      "pitch_max_deg": 45,
+      "traverse_deg_s": 140,
+      "weapon": {
+       "kind": "mg",
+       "damage": 14,
+       "splash_m": 0.0,
+       "rof_rpm": 600,
+       "speed_mps": 700,
+       "magazine": 200,
+       "reload_s": 5.0
+      }
+     }
+    ],
+    "cameras": {
+     "third": {
+      "distance": 11.0,
+      "height": 4.2
+     },
+     "first": {
+      "path": "Model/Turret/Gun/DriverEye"
+     }
+    },
+    "audio": {
+     "engine_idle": "res://addons/fc_vehicles/sounds/tank_idle.ogg",
+     "engine_load": "res://addons/fc_vehicles/sounds/tank_load.ogg",
+     "tracks": "res://addons/fc_vehicles/sounds/tank_tracks.ogg",
+     "cannon": "res://addons/fc_vehicles/sounds/cannon.ogg",
+     "mg": "res://addons/fc_vehicles/sounds/mg.ogg",
+     "horn": "res://addons/fc_vehicles/sounds/horn.ogg",
+     "explosion": "res://addons/fc_vehicles/sounds/explosion.ogg",
+     "top_speed_mps": 16
+    },
+    "textures": {
+     "low": "res://addons/fc_vehicles/tank/textures/low",
+     "medium": "res://addons/fc_vehicles/tank/textures/medium",
+     "high": "res://addons/fc_vehicles/tank/textures/high",
+     "very_high": "res://addons/fc_vehicles/tank/textures/very_high",
+     "ultra": "res://addons/fc_vehicles/tank/textures/ultra"
+    },
+    "chassis": {
+     "road_wheels": 6,
+     "turn_rate_deg": 40
+    }
+   }
+  },
+  {
+   "id": "humvee",
+   "name": "Humvee",
+   "scene": "res://addons/fc_vehicles/humvee/humvee.tscn",
+   "category": "land",
+   "kind": 0,
+   "chassis": "res://addons/gs_vehicle/runtime/gs_vehicle_wheeled.gd",
+   "cost": 18,
+   "health": 600,
+   "enabled": true,
+   "tuning": {
+    "mass": 2600,
+    "engine_force": 6500,
+    "top_speed": 30,
+    "brake_force": 14000,
+    "handbrake_force": 16000,
+    "steering_limit_deg": 32,
+    "suspension_travel": 0.3,
+    "suspension_stiffness": 40,
+    "friction_slip": 3.0,
+    "centre_of_mass_drop": 0.5,
+    "max_exit_speed": 6
+   },
+   "seats": [
+    {
+     "id": "driver",
+     "name": "Driver",
+     "drives": true,
+     "attach": "Seats/DriverSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": false,
+     "yaw_limit": 100,
+     "exits": [
+      [
+       -2.0,
+       -1.0,
+       -0.3
+      ],
+      [
+       -2.0,
+       -1.0,
+       1.0
+      ],
+      [
+       2.0,
+       -1.0,
+       -0.3
+      ],
+      [
+       0,
+       -1.0,
+       3.2
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 7.5,
+        "height": 3.0
+       },
+       "first": {
+        "path": "Seats/DriverEye"
+       }
+      }
+     }
+    },
+    {
+     "id": "front_passenger",
+     "name": "Front passenger",
+     "drives": false,
+     "attach": "Seats/FrontPassengerSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": false,
+     "yaw_limit": 180,
+     "exits": [
+      [
+       2.0,
+       -1.0,
+       -0.3
+      ],
+      [
+       2.0,
+       -1.0,
+       1.0
+      ],
+      [
+       -2.0,
+       -1.0,
+       -0.3
+      ],
+      [
+       0,
+       -1.0,
+       3.2
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 7.5,
+        "height": 3.0
+       },
+       "first": {
+        "path": "Seats/FrontPassengerEye"
+       }
+      }
+     }
+    },
+    {
+     "id": "rear_left",
+     "name": "Rear left",
+     "drives": false,
+     "attach": "Seats/RearLeftSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": false,
+     "yaw_limit": 180,
+     "exits": [
+      [
+       -2.0,
+       -1.0,
+       -0.3
+      ],
+      [
+       -2.0,
+       -1.0,
+       1.0
+      ],
+      [
+       2.0,
+       -1.0,
+       -0.3
+      ],
+      [
+       0,
+       -1.0,
+       3.2
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 7.5,
+        "height": 3.0
+       },
+       "first": {
+        "path": "Seats/RearLeftEye"
+       }
+      }
+     }
+    },
+    {
+     "id": "rear_right",
+     "name": "Rear right",
+     "drives": false,
+     "attach": "Seats/RearRightSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": false,
+     "yaw_limit": 180,
+     "exits": [
+      [
+       2.0,
+       -1.0,
+       -0.3
+      ],
+      [
+       2.0,
+       -1.0,
+       1.0
+      ],
+      [
+       -2.0,
+       -1.0,
+       -0.3
+      ],
+      [
+       0,
+       -1.0,
+       3.2
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 7.5,
+        "height": 3.0
+       },
+       "first": {
+        "path": "Seats/RearRightEye"
+       }
+      }
+     }
+    },
+    {
+     "id": "gunner",
+     "name": "Roof gunner",
+     "drives": false,
+     "attach": "Model/MGYaw/GunnerSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": true,
+     "yaw_limit": 180,
+     "exits": [
+      [
+       2.0,
+       -1.0,
+       0.5
+      ],
+      [
+       -2.0,
+       -1.0,
+       0.5
+      ],
+      [
+       0,
+       -1.0,
+       3.2
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 7.5,
+        "height": 3.0
+       },
+       "first": {
+        "path": "Model/MGYaw/MGPitch/GunnerEye"
+       }
+      }
+     }
+    }
+   ],
+   "meta": {
+    "mounts": [
+     {
+      "id": "mg",
+      "seat": "gunner",
+      "yaw_path": "Model/MGYaw",
+      "pitch_path": "Model/MGYaw/MGPitch",
+      "muzzle_path": "Model/MGYaw/MGPitch/MGMuzzle",
+      "yaw_limit_deg": 180,
+      "pitch_min_deg": -10,
+      "pitch_max_deg": 45,
+      "traverse_deg_s": 120,
+      "weapon": {
+       "kind": "mg",
+       "damage": 22,
+       "splash_m": 0.0,
+       "rof_rpm": 550,
+       "speed_mps": 750,
+       "magazine": 200,
+       "reload_s": 5.0
+      }
+     }
+    ],
+    "cameras": {
+     "third": {
+      "distance": 7.5,
+      "height": 3.0
+     },
+     "first": {
+      "path": "Seats/DriverEye"
+     }
+    },
+    "audio": {
+     "engine_idle": "res://addons/fc_vehicles/sounds/diesel_idle.ogg",
+     "engine_load": "res://addons/fc_vehicles/sounds/diesel_load.ogg",
+     "mg": "res://addons/fc_vehicles/sounds/mg.ogg",
+     "horn": "res://addons/fc_vehicles/sounds/horn.ogg",
+     "explosion": "res://addons/fc_vehicles/sounds/explosion.ogg",
+     "top_speed_mps": 30
+    },
+    "textures": {
+     "low": "res://addons/fc_vehicles/humvee/textures/low",
+     "medium": "res://addons/fc_vehicles/humvee/textures/medium",
+     "high": "res://addons/fc_vehicles/humvee/textures/high",
+     "very_high": "res://addons/fc_vehicles/humvee/textures/very_high",
+     "ultra": "res://addons/fc_vehicles/humvee/textures/ultra"
+    }
+   }
+  },
+  {
+   "id": "jet",
+   "name": "Strike jet",
+   "scene": "res://addons/fc_vehicles/jet/jet.tscn",
+   "category": "air",
+   "kind": 2,
+   "chassis": "res://addons/gs_vehicle/runtime/gs_vehicle_jet.gd",
+   "cost": 45,
+   "health": 500,
+   "enabled": true,
+   "tuning": {
+    "mass": 9000,
+    "engine_force": 70000,
+    "top_speed": 200,
+    "brake_force": 40000,
+    "suspension_travel": 0.4,
+    "suspension_stiffness": 45,
+    "damping_compression": 0.7,
+    "damping_relaxation": 0.85,
+    "linear_damp": 0.0,
+    "max_exit_speed": 4,
+    "allow_exit_when_inverted": true
+   },
+   "seats": [
+    {
+     "id": "pilot",
+     "name": "Pilot",
+     "drives": true,
+     "attach": "Seats/PilotSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": true,
+     "yaw_limit": 180,
+     "exits": [
+      [
+       -3.0,
+       -1.1,
+       -5.0
+      ],
+      [
+       3.0,
+       -1.1,
+       -5.0
+      ],
+      [
+       0,
+       -1.1,
+       -10.5
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 22.0,
+        "height": 5.5
+       },
+       "first": {
+        "path": "Seats/PilotEye"
+       }
+      }
+     }
+    }
+   ],
+   "meta": {
+    "mounts": [
+     {
+      "id": "cannon",
+      "seat": "pilot",
+      "yaw_path": "",
+      "pitch_path": "",
+      "muzzle_path": "Model/CannonMuzzle",
+      "yaw_limit_deg": 0,
+      "pitch_min_deg": 0,
+      "pitch_max_deg": 0,
+      "traverse_deg_s": 0,
+      "weapon": {
+       "kind": "mg",
+       "damage": 28,
+       "splash_m": 0.6,
+       "rof_rpm": 1800,
+       "speed_mps": 1000,
+       "magazine": 500,
+       "reload_s": 8.0
+      }
+     },
+     {
+      "id": "missile_left",
+      "seat": "pilot",
+      "yaw_path": "",
+      "pitch_path": "",
+      "muzzle_path": "Model/MissileMuzzleL",
+      "yaw_limit_deg": 0,
+      "pitch_min_deg": 0,
+      "pitch_max_deg": 0,
+      "traverse_deg_s": 0,
+      "weapon": {
+       "kind": "missile",
+       "damage": 260,
+       "splash_m": 7.0,
+       "rof_rpm": 40,
+       "speed_mps": 220,
+       "magazine": 4,
+       "reload_s": 12.0
+      }
+     },
+     {
+      "id": "missile_right",
+      "seat": "pilot",
+      "yaw_path": "",
+      "pitch_path": "",
+      "muzzle_path": "Model/MissileMuzzleR",
+      "yaw_limit_deg": 0,
+      "pitch_min_deg": 0,
+      "pitch_max_deg": 0,
+      "traverse_deg_s": 0,
+      "weapon": {
+       "kind": "missile",
+       "damage": 260,
+       "splash_m": 7.0,
+       "rof_rpm": 40,
+       "speed_mps": 220,
+       "magazine": 4,
+       "reload_s": 12.0
+      }
+     }
+    ],
+    "cameras": {
+     "third": {
+      "distance": 22.0,
+      "height": 5.5
+     },
+     "first": {
+      "path": "Seats/PilotEye"
+     }
+    },
+    "audio": {
+     "engine_idle": "res://addons/fc_vehicles/sounds/jet_idle.ogg",
+     "engine_load": "res://addons/fc_vehicles/sounds/jet_load.ogg",
+     "cannon": "res://addons/fc_vehicles/sounds/mg.ogg",
+     "missile": "res://addons/fc_vehicles/sounds/missile.ogg",
+     "explosion": "res://addons/fc_vehicles/sounds/explosion.ogg",
+     "top_speed_mps": 200
+    },
+    "textures": {
+     "low": "res://addons/fc_vehicles/jet/textures/low",
+     "medium": "res://addons/fc_vehicles/jet/textures/medium",
+     "high": "res://addons/fc_vehicles/jet/textures/high",
+     "very_high": "res://addons/fc_vehicles/jet/textures/very_high",
+     "ultra": "res://addons/fc_vehicles/jet/textures/ultra"
+    }
+   }
+  },
+  {
+   "id": "gunboat",
+   "name": "Gunboat",
+   "scene": "res://addons/fc_vehicles/gunboat/gunboat.tscn",
+   "category": "water",
+   "kind": 2,
+   "chassis": "res://addons/gs_vehicle/runtime/gs_vehicle_boat.gd",
+   "cost": 20,
+   "health": 700,
+   "enabled": true,
+   "tuning": {
+    "mass": 2500,
+    "engine_force": 14000,
+    "top_speed": 18,
+    "reverse_fraction": 0.3,
+    "brake_force": 9000,
+    "linear_damp": 0.1,
+    "max_exit_speed": 6
+   },
+   "seats": [
+    {
+     "id": "driver",
+     "name": "Driver",
+     "drives": true,
+     "attach": "Seats/DriverSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": false,
+     "yaw_limit": 100,
+     "exits": [
+      [
+       -1.9,
+       -0.5,
+       1.0
+      ],
+      [
+       1.9,
+       -0.5,
+       1.0
+      ],
+      [
+       -1.9,
+       -0.5,
+       -1.5
+      ],
+      [
+       1.9,
+       -0.5,
+       -1.5
+      ],
+      [
+       0,
+       -0.5,
+       4.6
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 10.0,
+        "height": 3.8
+       },
+       "first": {
+        "path": "Seats/DriverEye"
+       }
+      }
+     }
+    },
+    {
+     "id": "gunner",
+     "name": "Gunner",
+     "drives": false,
+     "attach": "Model/MGYaw/GunnerSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": true,
+     "yaw_limit": 180,
+     "exits": [
+      [
+       -1.9,
+       -0.5,
+       1.0
+      ],
+      [
+       1.9,
+       -0.5,
+       1.0
+      ],
+      [
+       -1.9,
+       -0.5,
+       -1.5
+      ],
+      [
+       1.9,
+       -0.5,
+       -1.5
+      ],
+      [
+       0,
+       -0.5,
+       4.6
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 10.0,
+        "height": 3.8
+       },
+       "first": {
+        "path": "Model/MGYaw/MGPitch/GunnerEye"
+       }
+      }
+     }
+    },
+    {
+     "id": "passenger_left",
+     "name": "Left passenger",
+     "drives": false,
+     "attach": "Seats/PassengerLeftSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": false,
+     "yaw_limit": 180,
+     "exits": [
+      [
+       -1.9,
+       -0.5,
+       1.0
+      ],
+      [
+       1.9,
+       -0.5,
+       1.0
+      ],
+      [
+       -1.9,
+       -0.5,
+       -1.5
+      ],
+      [
+       1.9,
+       -0.5,
+       -1.5
+      ],
+      [
+       0,
+       -0.5,
+       4.6
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 10.0,
+        "height": 3.8
+       },
+       "first": {
+        "path": "Seats/PassengerLeftEye"
+       }
+      }
+     }
+    },
+    {
+     "id": "passenger_right",
+     "name": "Right passenger",
+     "drives": false,
+     "attach": "Seats/PassengerRightSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": false,
+     "yaw_limit": 180,
+     "exits": [
+      [
+       -1.9,
+       -0.5,
+       1.0
+      ],
+      [
+       1.9,
+       -0.5,
+       1.0
+      ],
+      [
+       -1.9,
+       -0.5,
+       -1.5
+      ],
+      [
+       1.9,
+       -0.5,
+       -1.5
+      ],
+      [
+       0,
+       -0.5,
+       4.6
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 10.0,
+        "height": 3.8
+       },
+       "first": {
+        "path": "Seats/PassengerRightEye"
+       }
+      }
+     }
+    }
+   ],
+   "meta": {
+    "mounts": [
+     {
+      "id": "mg",
+      "seat": "gunner",
+      "yaw_path": "Model/MGYaw",
+      "pitch_path": "Model/MGYaw/MGPitch",
+      "muzzle_path": "Model/MGYaw/MGPitch/MGMuzzle",
+      "yaw_limit_deg": 150,
+      "pitch_min_deg": -10,
+      "pitch_max_deg": 45,
+      "traverse_deg_s": 120,
+      "weapon": {
+       "kind": "mg",
+       "damage": 22,
+       "splash_m": 0.0,
+       "rof_rpm": 550,
+       "speed_mps": 750,
+       "magazine": 200,
+       "reload_s": 5.0
+      }
+     }
+    ],
+    "cameras": {
+     "third": {
+      "distance": 10.0,
+      "height": 3.8
+     },
+     "first": {
+      "path": "Seats/DriverEye"
+     }
+    },
+    "audio": {
+     "engine_idle": "res://addons/fc_vehicles/sounds/boat_idle.ogg",
+     "engine_load": "res://addons/fc_vehicles/sounds/boat_load.ogg",
+     "mg": "res://addons/fc_vehicles/sounds/mg.ogg",
+     "horn": "res://addons/fc_vehicles/sounds/horn.ogg",
+     "explosion": "res://addons/fc_vehicles/sounds/explosion.ogg",
+     "top_speed_mps": 18
+    },
+    "textures": {
+     "low": "res://addons/fc_vehicles/gunboat/textures/low",
+     "medium": "res://addons/fc_vehicles/gunboat/textures/medium",
+     "high": "res://addons/fc_vehicles/gunboat/textures/high",
+     "very_high": "res://addons/fc_vehicles/gunboat/textures/very_high",
+     "ultra": "res://addons/fc_vehicles/gunboat/textures/ultra"
+    },
+    "chassis": {
+     "draft": 0.4
+    },
+    "water_only": true
+   }
+  },
+  {
+   "id": "motorcycle",
+   "name": "Motorcycle",
+   "scene": "res://addons/fc_vehicles/motorcycle/motorcycle.tscn",
+   "category": "land",
+   "kind": 2,
+   "chassis": "res://addons/gs_vehicle/runtime/gs_vehicle_bike.gd",
+   "cost": 8,
+   "health": 150,
+   "enabled": true,
+   "tuning": {
+    "mass": 260,
+    "engine_force": 3200,
+    "top_speed": 38,
+    "reverse_fraction": 0.1,
+    "brake_force": 3000,
+    "steering_limit_deg": 34,
+    "suspension_travel": 0.2,
+    "suspension_stiffness": 45,
+    "max_exit_speed": 8
+   },
+   "seats": [
+    {
+     "id": "rider",
+     "name": "Rider",
+     "drives": true,
+     "attach": "Seats/RiderSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": false,
+     "yaw_limit": 100,
+     "exits": [
+      [
+       -1.1,
+       -0.35,
+       0
+      ],
+      [
+       1.1,
+       -0.35,
+       0
+      ],
+      [
+       0,
+       -0.35,
+       1.8
+      ],
+      [
+       0,
+       -0.35,
+       -1.8
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 4.5,
+        "height": 1.7
+       },
+       "first": {
+        "path": "Seats/RiderEye"
+       }
+      }
+     }
+    },
+    {
+     "id": "pillion",
+     "name": "Pillion",
+     "drives": false,
+     "attach": "Seats/PillionSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": false,
+     "yaw_limit": 180,
+     "exits": [
+      [
+       -1.1,
+       -0.35,
+       0
+      ],
+      [
+       1.1,
+       -0.35,
+       0
+      ],
+      [
+       0,
+       -0.35,
+       1.8
+      ],
+      [
+       0,
+       -0.35,
+       -1.8
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 4.5,
+        "height": 1.7
+       },
+       "first": {
+        "path": "Seats/PillionEye"
+       }
+      }
+     }
+    }
+   ],
+   "meta": {
+    "mounts": [],
+    "cameras": {
+     "third": {
+      "distance": 4.5,
+      "height": 1.7
+     },
+     "first": {
+      "path": "Seats/RiderEye"
+     }
+    },
+    "audio": {
+     "engine_idle": "res://addons/fc_vehicles/sounds/bike_idle.ogg",
+     "engine_load": "res://addons/fc_vehicles/sounds/bike_load.ogg",
+     "horn": "res://addons/fc_vehicles/sounds/horn.ogg",
+     "explosion": "res://addons/fc_vehicles/sounds/explosion.ogg",
+     "top_speed_mps": 38
+    },
+    "textures": {
+     "low": "res://addons/fc_vehicles/motorcycle/textures/low",
+     "medium": "res://addons/fc_vehicles/motorcycle/textures/medium",
+     "high": "res://addons/fc_vehicles/motorcycle/textures/high",
+     "very_high": "res://addons/fc_vehicles/motorcycle/textures/very_high",
+     "ultra": "res://addons/fc_vehicles/motorcycle/textures/ultra"
+    }
+   }
+  }
+ ],
+ "meta": {}
+}

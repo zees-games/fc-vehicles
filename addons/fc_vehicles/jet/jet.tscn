@@ -1,0 +1,38 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" path="res://addons/fc_vehicles/jet/model/jet.gltf" id="model"]
+
+[sub_resource type="BoxShape3D" id="box0"]
+size = Vector3(8.86, 2, 13.14)
+
+[sub_resource type="BoxShape3D" id="box1"]
+size = Vector3(13.4, 0.35, 3.6)
+
+[sub_resource type="BoxShape3D" id="box2"]
+size = Vector3(4.6, 2.2, 2.6)
+
+[node name="Jet" type="RigidBody3D"]
+mass = 9000.0
+
+[node name="Hull" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+shape = SubResource("box0")
+
+[node name="Wings" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 1.2)
+shape = SubResource("box1")
+
+[node name="Tail" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 5.6)
+shape = SubResource("box2")
+
+[node name="Model" parent="." instance=ExtResource("model")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.2, 0)
+
+[node name="Seats" type="Node3D" parent="."]
+
+[node name="PilotSeat" type="Marker3D" parent="Seats"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -3.4)
+
+[node name="PilotEye" type="Marker3D" parent="Seats"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.58, -3.55)

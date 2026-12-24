@@ -1,0 +1,9 @@
+.godot/
+.import/
+*.import
+*.uid
+__pycache__/
+
+# The gs-* addons are separate repositories, linked in for the example check.
+/addons/*
+!/addons/fc_vehicles

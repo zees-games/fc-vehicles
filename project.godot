@@ -1,0 +1,20 @@
+config_version=5
+
+[application]
+
+config/name="fc-vehicles"
+config/description="Fatal Contact vehicles: definitions, scenes, models and sounds."
+run/main_scene="res://examples/vehicles_check.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[importer_defaults]
+
+texture={
+"detect_3d/compress_to": 0
+}
+
+[rendering]
+
+textures/vram_compression/import_s3tc_bptc=true
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
