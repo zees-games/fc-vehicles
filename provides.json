@@ -10,7 +10,7 @@
 	],
 	"entries": [
 		{"id": "tank", "name": "Battle tank", "kind": "vehicle", "category": "land"},
-		{"id": "humvee", "name": "Humvee", "kind": "vehicle", "category": "land"},
+		{"id": "humvee", "name": "Utility truck", "kind": "vehicle", "category": "land"},
 		{"id": "jet", "name": "Strike jet", "kind": "vehicle", "category": "air"},
 		{"id": "gunboat", "name": "Gunboat", "kind": "vehicle", "category": "water"},
 		{"id": "motorcycle", "name": "Motorcycle", "kind": "vehicle", "category": "land"}

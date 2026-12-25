@@ -18,11 +18,7 @@ TIERS = {"low": 256, "medium": 512, "high": 1024, "very_high": 2048, "ultra": 40
 SMALL = ("antenna", "exhaust_pipe", "black", "metal_under", "metal_parts_black", "axis_metal", "lights_",
          "metal_lights", "mirrors", "metal_roof", "window", "crate_", "bullet", "m2hb_grips")
 # Source material -> the name build_models.py gives it.
-ALIAS = {"DDG51_Boat_" + n: "boat_" + n for n in ("fittings", "shell", "collar")}
-# Maker's names and a hull number painted into the boat's sheets: (x0, x1, y0, y1) is
-# filled from the plain strip (y2, y3) beside it. Fractions of the image, top left origin.
-PLAIN = {"boat_collar": [(0.030, 0.060, 0.480, 0.558, 0.560, 0.620), (0.030, 0.060, 0.697, 0.770, 0.640, 0.694)],
-         "boat_fittings": [(0.540, 0.745, 0.421, 0.480, 0.396, 0.419), (0.400, 0.740, 0.919, 0.993, 0.900, 0.917)]}
+ALIAS = {"Main": "crrc_rubber", "Metal": "crrc_metal"}
 Image.MAX_IMAGE_PIXELS = 4096 * 4096
 
 
@@ -132,19 +128,15 @@ def enhance(img, edge, filename):
     return u8(a)
 
 
-def plain(img, name):
-    """Covers the lettering listed in PLAIN, blending the edges over a few pixels."""
-    for x0, x1, y0, y1, y2, y3 in PLAIN.get(name, ()):
-        x0, x1 = (round(v * img.width) for v in (x0, x1))
-        y0, y1, y2, y3 = (round(v * img.height) for v in (y0, y1, y2, y3))
-        strip = img.crop((x0, y2, x1, y3))
-        fill = Image.new(img.mode, (x1 - x0, y1 - y0))
-        for i, y in enumerate(range(0, fill.height, strip.height)):
-            fill.paste(strip.transpose(Image.FLIP_TOP_BOTTOM) if i % 2 else strip, (0, y))
-        mask = Image.new("L", fill.size, 0)
-        mask.paste(255, (5, 5, fill.width - 5, fill.height - 5))
-        img.paste(fill, (x0, y0), mask.filter(ImageFilter.GaussianBlur(2)))
-    return img
+def rubber(orm):
+    """The boat's cloth came with no colour sheet: black coated fabric, shaded by the
+    source's roughness sheet so its panels and patches read."""
+    rough = np.asarray(orm.convert("RGB"), np.float32)[..., 1] / 255.0
+    rng = np.random.default_rng(zlib.crc32(b"rubber_boat"))
+    size = orm.width
+    mottle = noise(rng, size, 24) + 0.5 * noise(rng, size, 160) + 0.35 * noise(rng, size, size // 2)
+    value = (0.135 + rough * 0.1) * (1.0 + mottle * 0.22)
+    return u8(np.dstack((value * 0.96, value, value * 0.97)))
 
 
 def airframe(size=4096, metres=18.4):
@@ -345,8 +337,6 @@ def patch(vid, path, src, done):
         def file_of(tex):
             return os.path.join(sdir, sdoc["images"][sdoc["textures"][tex["index"]]["source"]]["uri"])
 
-        def sheet(img):
-            return plain(img, name)
         out = {}
         if name == "airframe":
             sets = {}
@@ -358,18 +348,23 @@ def patch(vid, path, src, done):
             out = {"baseColorTexture": put("airframe_albedo.jpg", lambda: view(0), 4096), "metallicFactor": 0.0,
                    "metallicRoughnessTexture": put("airframe_orm.jpg", lambda: view(2), 4096), "roughnessFactor": 1.0}
             new["normalTexture"] = put("airframe_normal.jpg", lambda: view(1), 4096)
+        elif name == "crrc_rubber":
+            orm = lambda: Image.open(file_of(pbr["metallicRoughnessTexture"])).convert("RGB")
+            out = {"baseColorTexture": put("crrc_rubber_albedo.jpg", lambda: rubber(orm()), cap), "metallicFactor": 0.0,
+                   "metallicRoughnessTexture": put("crrc_rubber_orm.jpg", orm, cap), "roughnessFactor": 1.0}
+            new["normalTexture"] = put("crrc_rubber_normal.jpg", lambda: Image.open(file_of(source["normalTexture"])).convert("RGB"), cap)
         elif "baseColorTexture" in pbr:
             alpha = source.get("alphaMode") in ("BLEND", "MASK")
             fn = safe + ("_albedo.png" if alpha else "_albedo.jpg")
-            out["baseColorTexture"] = put(fn, lambda: sheet(Image.open(file_of(pbr["baseColorTexture"])).convert("RGBA" if alpha else "RGB")), cap)
+            out["baseColorTexture"] = put(fn, lambda: Image.open(file_of(pbr["baseColorTexture"])).convert("RGBA" if alpha else "RGB"), cap)
             out["baseColorFactor"] = colour
             if "metallicRoughnessTexture" in pbr:
-                out["metallicRoughnessTexture"] = put(safe + "_orm.jpg", lambda: sheet(Image.open(file_of(pbr["metallicRoughnessTexture"])).convert("RGB")), cap)
+                out["metallicRoughnessTexture"] = put(safe + "_orm.jpg", lambda: Image.open(file_of(pbr["metallicRoughnessTexture"])).convert("RGB"), cap)
                 out["metallicFactor"], out["roughnessFactor"] = metallic, rough
             else:
                 out["metallicFactor"], out["roughnessFactor"] = metallic, rough
             if "normalTexture" in source:
-                new["normalTexture"] = put(safe + "_normal.jpg", lambda: sheet(Image.open(file_of(source["normalTexture"])).convert("RGB")), cap)
+                new["normalTexture"] = put(safe + "_normal.jpg", lambda: Image.open(file_of(source["normalTexture"])).convert("RGB"), cap)
         else:
             out = {"baseColorFactor": colour, "metallicFactor": metallic, "roughnessFactor": rough}
             see_through = colour[3] < 1 or any(w in name.lower() for w in ("glass", "screen", "glow", "led", "projector", "fluid"))
