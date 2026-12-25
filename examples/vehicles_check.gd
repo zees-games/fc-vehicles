@@ -106,6 +106,7 @@ func _gear(root: Node, first: CollisionShape3D) -> void:
 ## The clips the runtime plays: they exist and every track finds its node.
 func _clips(root: Node, id: String) -> void:
 	var wanted: Dictionary = {"jet": ["gear_up", "gear_down", "canopy_open", "canopy_close"],
+			"humvee": ["door_fl", "door_fr", "door_rl", "door_rr"],
 			"motorcycle": ["stand_up", "stand_down"]}
 	var names: Array = wanted.get(id, [])
 	if names.is_empty():

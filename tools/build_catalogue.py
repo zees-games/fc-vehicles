@@ -129,19 +129,36 @@ def humvee_anim():
         ops.append(turn("free_" + key[1].lower(), -1 / 0.461, X))
         parts.append(part("Wheel%s/Visual" % key, *ops))
     parts.append(part("Model/MGYaw/MGPitch/MGGun", move("recoil0", 0.06, Z)))
-    return {"half_track": 0.91, "wheelbase": 3.35, "max_steer_deg": 32, "parts": parts, "rays": rays, "guns": ["mg"]}
+    return {"half_track": 0.91, "wheelbase": 3.35, "max_steer_deg": 32, "parts": parts, "rays": rays, "guns": ["mg"],
+            "clips": {"player": "Anim", "doors": {seat: "door_" + door.lower() for seat, door in HUMVEE_DOORS}}}
+
+
+# The door each seat climbs in by. The roof gunner uses the hatch.
+HUMVEE_DOORS = (("driver", "FL"), ("front_passenger", "FR"), ("rear_left", "RL"), ("rear_right", "RR"))
+
+
+def humvee_clips():
+    """Each door swings out from its front hinge, waits for its man and shuts."""
+    return {"door_" + door.lower(): [("Model/Door%s:rotation:y" % door, [0, 0.25, 0.85, 1.2],
+                                      [0, -1.1, -1.1, 0] if door[1] == "L" else [0, 1.1, 1.1, 0])]
+            for _, door in HUMVEE_DOORS}
 
 
 def jet_anim():
+    # Ailerons and rudders turn about their own hinge lines, swept and canted.
+    surfaces = [part("Model/Aileron%s" % side, turn("roll", gain, axis))
+                for side, gain, axis in (("L", -0.35, [0.998802, 0, 0.048943]), ("R", 0.35, [0.998802, 0, -0.048943]))]
+    surfaces += [part("Model/Rudder%s" % side, turn("yaw", -0.35, axis))
+                 for side, axis in (("L", [-0.355, 0.92, 0.168]), ("R", [0.364, 0.916, 0.168]))]
     return {"wheelbase": 6.3, "gear_height": 8.0, "gear_speed": 30.0,
             "parts": [part("Model/Stab%s" % side, turn("pitch", -0.3, X), turn("roll", roll, X))
-                      for side, roll in (("L", -0.2), ("R", 0.2))],
+                      for side, roll in (("L", -0.2), ("R", 0.2))] + surfaces,
             "flames": [{"path": "Model/Exhaust%s" % side, "radius": 0.38, "length": 3.5} for side in "LR"],
             "clips": {"player": "Anim", "gear": ["gear_down", "gear_up"], "canopy": ["canopy_open", "canopy_close"]}}
 
 
 def gunboat_anim():
-    return {"wheelbase": 4.0, "guns": ["mg"], "parts": [
+    return {"wheelbase": 4.0, "guns": ["mg"], "wake": {"path": "Model/Wake", "width": 2.2, "height": 0.12}, "parts": [
         part("Model/Outboard", turn("steer", -1.2, Y)), part("Model/Helm", turn("steer", 4.0, Z)),
         part("Model/MGYaw/MGPitch/MGGun", move("recoil0", 0.05, Z))]}
 
@@ -238,6 +255,7 @@ def humvee():
                   "Model/MGYaw/MGPitch", (0, 0.28, 0.55), [(2.0, 0.5), (-2.0, 0.5), (0, 3.2)]))
     mounts = [mount("mg", "gunner", "Model/MGYaw", "Model/MGYaw/MGPitch", "Model/MGYaw/MGPitch/MGMuzzle",
                     180, -10, 45, 120, "mg", 22, 0.0, 550, 750, 200, 5.0)]
+    s.animations(humvee_clips())
     tuning = {"mass": 2600, "engine_force": 6500, "top_speed": 30, "brake_force": 14000, "handbrake_force": 16000,
               "steering_limit_deg": 32, "suspension_travel": 0.3, "suspension_stiffness": 40, "friction_slip": 3.0,
               "centre_of_mass_drop": 0.5, "max_exit_speed": 6}
@@ -270,6 +288,8 @@ def jet_clips():
     for door, x, lean in (("GearNoseDoorLeft", -1, 0.12), ("GearNoseDoorRight", 1, 0.12),
                           ("GearDoorLeft", -1, 0.15), ("GearDoorRight", 1, 0.15)):
         up.append(("Model/%s:rotation:z" % door, [0, 1.6, 2.4], [0, 0, -x * (quarter + lean)]))
+    for side in "LR":  # the flaps rest deployed (build_models.py FLAP_DEPLOY) and fold up with the gear
+        up.append(("Model/Flap%s:rotation:x" % side, [0, 1.5], [0, -0.45]))
     canopy = [("Model/Canopy:rotation:x", [0, 1.8], [0, 0.6])]
     return {"gear_up": up, "gear_down": backwards(up), "canopy_open": canopy, "canopy_close": backwards(canopy)}
 

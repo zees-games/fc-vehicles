@@ -200,6 +200,52 @@ def attach(child, parent):
     child.matrix_basis = parent.matrix_world.inverted() @ w
 
 
+def cut(o, name, planes, inside, near):
+    """Splits the faces of o whose centre passes inside() into their own object, after slicing
+    the faces within near() along planes [(point, normal)]. UVs are carried by the slice."""
+    off = o.location.copy()
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bm.faces.ensure_lookup_table()
+    for point, normal in planes:
+        faces = [f for f in bm.faces if near(f.calc_center_median() + off)]
+        geom = set(faces)
+        for f in faces:
+            geom.update(f.edges)
+            geom.update(f.verts)
+        bmesh.ops.bisect_plane(bm, geom=list(geom), dist=1e-5,
+                               plane_co=Vector(point) - off, plane_no=Vector(normal))
+    bm.to_mesh(o.data)
+    bm.free()
+    keep = {p.index for p in o.data.polygons if inside(p.center + off)}
+    part = o.copy()
+    part.data = o.data.copy()
+    part.name = name
+    part.data.name = name
+    bpy.context.scene.collection.objects.link(part)
+    for target, wanted in ((part, True), (o, False)):
+        bm = bmesh.new()
+        bm.from_mesh(target.data)
+        bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if (f.index in keep) != wanted], context="FACES")
+        bm.to_mesh(target.data)
+        bm.free()
+    print("CUT", name, len(part.data.polygons), "faces")
+    return part
+
+
+def outline(corners):
+    """Point-in-polygon over (a, b) corners, and the outward normal of each edge."""
+    def inside(a, b):
+        hit = False
+        for (a0, b0), (a1, b1) in zip(corners, corners[1:] + corners[:1]):
+            if (b0 > b) != (b1 > b) and a < a0 + (b - b0) / (b1 - b0) * (a1 - a0):
+                hit = not hit
+        return hit
+    edges = [((a0, b0), (b1 - b0, a0 - a1)) for (a0, b0), (a1, b1) in zip(corners, corners[1:] + corners[:1])]
+    return inside, edges
+
+
 def pivot(o, at):
     at = Vector(at)
     o.data.transform(Matrix.Translation(o.location - at))
@@ -391,6 +437,28 @@ def tank():
 
 
 # --- humvee -----------------------------------------------------------------------------
+HUMVEE_DOORS = (
+    ("DoorF", [(0.04, 1.71), (0.884, 1.71), (0.919, 0.63), (0.044, 0.63)], 0.9),
+    ("DoorR", [(-0.844, 1.70), (-0.013, 1.70), (-0.013, 0.63), (-0.625, 0.63), (-0.813, 0.894), (-0.94, 1.238)], -0.005),
+)
+
+
+def humvee_doors(body):
+    doors = []
+    for name, corners, hinge in HUMVEE_DOORS:
+        inside, edges = outline(corners)
+        lo = [min(c[k] for c in corners) - 0.15 for k in range(2)]
+        hi = [max(c[k] for c in corners) + 0.15 for k in range(2)]
+        for side, s in (("L", -1.0), ("R", 1.0)):
+            def near(c, s=s):
+                return c.x * s > 0.9 and lo[0] < c.y < hi[0] and lo[1] < c.z < hi[1]
+            door = cut(body, name + side, [((s, a, b), (0, na, nb)) for (a, b), (na, nb) in edges],
+                       lambda c: c.x * s > 0.9 and inside(c.y, c.z), near)
+            pivot(door, (s * 1.07, hinge, 1.15))
+            doors.append(door)
+    return doors
+
+
 def humvee():
     objs = load("humvee", -90.0, 0.81)
     size = recentre(objs, ("Plane",))
@@ -465,6 +533,7 @@ def humvee():
         o.location = keep
     for n in wheels:
         bpy.data.objects.remove(bpy.data.objects[n])
+    humvee_doors(parts["Body"])
     export("humvee", "humvee", [o for o in bpy.context.scene.objects if not o.parent])
     report("humvee", size, {"wheels": wheels})
 
@@ -587,6 +656,48 @@ def jet_gear(frame, lift):
         hang(name.replace("Gear", "GearDoor"), door(x + side * 0.27, y, 1.0, 0.5, -side * 0.15))
 
 
+FLAP_DEPLOY = 0.45  # radians, trailing edge down; build_catalogue.py retracts by the same
+
+
+def jet_surfaces(frame):
+    """Rudders, ailerons and flaps cut out of the one-piece airframe, each about its hinge."""
+    def mid_at(part, point, normal):
+        """Mean of the vertices on the hinge plane: where the pivot goes."""
+        on = [v.co + part.location for v in part.data.vertices
+              if abs((v.co + part.location - point).dot(normal)) < 0.002]
+        return Vector([(min(v[k] for v in on) + max(v[k] for v in on)) / 2 for k in range(3)]), on
+
+    for side, s in (("L", -1.0), ("R", 1.0)):
+        # Fins: the trailing edge runs from (y -6.50, z 2.41) to (-6.96, 4.92).
+        normal = Vector((0, 1.0, 0.183)).normalized()
+        point = Vector((0, -6.08, 2.41))
+
+        def near(c, s=s):
+            return c.x * s > 0.9 and c.z > 2.6 and c.y < -5.0
+        rudder = cut(frame, "Rudder" + side, [(point, normal), ((0, 0, 2.85), (0, 0, 1)), ((0, 0, 4.35), (0, 0, 1))],
+                     lambda c: near(c) and 2.85 < c.z < 4.35 and (c - point).dot(normal) < 0, near)
+        _, on = mid_at(rudder, point, normal)
+        low, high = min(on, key=lambda v: v.z), max(on, key=lambda v: v.z)
+        at = (low + high) / 2
+        d = (high - low).normalized()
+        print("HINGE Rudder" + side, "godot", round(d.x, 3), round(d.z, 3), round(-d.y, 3))
+        pivot(rudder, at)
+        # Wings: trailing edge y = -4.42 + 0.049 (|x| - 1.48).
+        for name, x0, x1, chord in (("Flap", 1.95, 4.2, 0.85), ("Aileron", 4.3, 6.05, 0.65)):
+            normal = Vector((-0.049 * s, 1.0, 0)).normalized()
+            point = Vector((s * 1.48, -4.42 + chord, 2.2))
+
+            def near(c, s=s, x0=x0, x1=x1):
+                return x0 - 0.15 < c.x * s < x1 + 0.15 and c.y < -2.5 and 1.6 < c.z < 2.8
+            part = cut(frame, name + side,
+                       [(point, normal), ((s * x0, 0, 0), (1, 0, 0)), ((s * x1, 0, 0), (1, 0, 0))],
+                       lambda c: near(c) and x0 < c.x * s < x1 and (c - point).dot(normal) < 0, near)
+            at, _ = mid_at(part, point, normal)
+            pivot(part, at)
+            if name == "Flap":  # rests deployed, as the gear rests down; gear_up retracts it
+                part.data.transform(Matrix.Rotation(FLAP_DEPLOY, 4, Vector((1.0, 0.049 * s, 0.0)).normalized()))
+
+
 def jet():
     objs = load("jet", 90.0, 1.0)
     size = recentre(objs)
@@ -623,6 +734,7 @@ def jet():
     bpy.context.view_layer.update()
     frame = parts["Airframe"]
     airframe_uv(parts.values())
+    jet_surfaces(frame)
     jet_gear(frame, lift)
     lo, hi = bounds(parts["Canopy"])
     pivot(parts["Canopy"], (0, lo.y, lo.z))

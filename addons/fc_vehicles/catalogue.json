@@ -1172,7 +1172,16 @@
      ],
      "guns": [
       "mg"
-     ]
+     ],
+     "clips": {
+      "player": "Anim",
+      "doors": {
+       "driver": "door_fl",
+       "front_passenger": "door_fr",
+       "rear_left": "door_rl",
+       "rear_right": "door_rr"
+      }
+     }
     }
    }
   },
@@ -1384,6 +1393,66 @@
           1,
           0,
           0
+         ]
+        ]
+       ]
+      },
+      {
+       "path": "Model/AileronL",
+       "ops": [
+        [
+         "turn",
+         "roll",
+         -0.35,
+         [
+          0.998802,
+          0,
+          0.048943
+         ]
+        ]
+       ]
+      },
+      {
+       "path": "Model/AileronR",
+       "ops": [
+        [
+         "turn",
+         "roll",
+         0.35,
+         [
+          0.998802,
+          0,
+          -0.048943
+         ]
+        ]
+       ]
+      },
+      {
+       "path": "Model/RudderL",
+       "ops": [
+        [
+         "turn",
+         "yaw",
+         -0.35,
+         [
+          -0.355,
+          0.92,
+          0.168
+         ]
+        ]
+       ]
+      },
+      {
+       "path": "Model/RudderR",
+       "ops": [
+        [
+         "turn",
+         "yaw",
+         -0.35,
+         [
+          0.364,
+          0.916,
+          0.168
          ]
         ]
        ]
@@ -1708,6 +1777,11 @@
      "guns": [
       "mg"
      ],
+     "wake": {
+      "path": "Model/Wake",
+      "width": 2.2,
+      "height": 0.12
+     },
      "parts": [
       {
        "path": "Model/Outboard",
