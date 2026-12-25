@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="PackedScene" path="res://addons/fc_vehicles/humvee/model/humvee.gltf" id="model"]
 [ext_resource type="PackedScene" path="res://addons/fc_vehicles/humvee/model/wheel_fl.gltf" id="wheel_fl"]
@@ -11,6 +11,78 @@ size = Vector3(2.2, 1.1, 4.6)
 
 [sub_resource type="BoxShape3D" id="box1"]
 size = Vector3(2.1, 0.45, 2.4)
+
+[sub_resource type="Animation" id="door_fl"]
+resource_name = "door_fl"
+length = 1.2
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/DoorFL:rotation:y")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.85, 1.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0, -1.1, -1.1, 0]
+}
+
+[sub_resource type="Animation" id="door_fr"]
+resource_name = "door_fr"
+length = 1.2
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/DoorFR:rotation:y")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.85, 1.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0, 1.1, 1.1, 0]
+}
+
+[sub_resource type="Animation" id="door_rl"]
+resource_name = "door_rl"
+length = 1.2
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/DoorRL:rotation:y")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.85, 1.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0, -1.1, -1.1, 0]
+}
+
+[sub_resource type="Animation" id="door_rr"]
+resource_name = "door_rr"
+length = 1.2
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/DoorRR:rotation:y")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.25, 0.85, 1.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [0, 1.1, 1.1, 0]
+}
+
+[sub_resource type="AnimationLibrary" id="clips"]
+_data = {
+&"door_fl": SubResource("door_fl"),
+&"door_fr": SubResource("door_fr"),
+&"door_rl": SubResource("door_rl"),
+&"door_rr": SubResource("door_rr")
+}
 
 [node name="Utility truck" type="VehicleBody3D"]
 mass = 2600.0
@@ -59,6 +131,11 @@ wheel_rest_length = 0.15
 use_as_traction = true
 
 [node name="Visual" parent="WheelRR" instance=ExtResource("wheel_rr")]
+
+[node name="Anim" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("clips")
+}
 
 [node name="Seats" type="Node3D" parent="."]
 
