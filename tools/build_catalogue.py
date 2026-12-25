@@ -233,6 +233,7 @@ def tank():
               "linear_damp": 0.05, "max_exit_speed": 4}
     audio = {"engine_idle": "tank_idle.ogg", "engine_load": "tank_load.ogg", "tracks": "tank_tracks.ogg",
              "cannon": "cannon.ogg", "mg": "mg.ogg", "horn": "horn.ogg", "explosion": "explosion.ogg"}
+    audio.update({"start": "tank_start.ogg", "stop": "tank_stop.ogg", "reload_cannon": "reload_cannon.ogg", "reload_mg": "reload_mg.ogg", "enter": "hatch.ogg", "exit": "hatch.ogg", "damage": "damage.ogg", "explosion": "explosion.ogg"})
     return build("tank", "Battle tank", "land", "tracked", s, seats, mounts, {"distance": 11.0, "height": 4.2}, audio,
                  tuning, {"chassis": {"road_wheels": 6, "turn_rate_deg": 40}, "anim": tank_anim()}, 1500, 40)
 
@@ -261,6 +262,7 @@ def humvee():
               "centre_of_mass_drop": 0.5, "max_exit_speed": 6}
     audio = {"engine_idle": "diesel_idle.ogg", "engine_load": "diesel_load.ogg", "mg": "mg.ogg", "horn": "horn.ogg",
              "explosion": "explosion.ogg"}
+    audio.update({"start": "diesel_start.ogg", "stop": "diesel_stop.ogg", "tyres_road": "tyres_road.ogg", "tyres_dirt": "tyres_dirt.ogg", "reload_mg": "reload_mg.ogg", "enter": "door_open.ogg", "exit": "door_close.ogg", "damage": "damage.ogg", "explosion": "explosion.ogg"})
     return build("humvee", "Utility truck", "land", "wheeled", s, seats, mounts, {"distance": 7.5, "height": 3.0}, audio,
                  tuning, {"anim": humvee_anim()}, 600, 18, kind=0)
 
@@ -321,6 +323,7 @@ def jet():
     s.animations(jet_clips())
     audio = {"engine_idle": "jet_idle.ogg", "engine_load": "jet_load.ogg", "cannon": "jet_cannon.ogg", "missile": "missile.ogg",
              "explosion": "explosion.ogg"}
+    audio.update({"start": "jet_start.ogg", "stop": "jet_stop.ogg", "afterburner": "afterburner.ogg", "flyby": "flyby.ogg", "reload_cannon": "reload_cannon.ogg", "tyres_road": "tyres_road.ogg", "enter": "hatch.ogg", "exit": "hatch.ogg", "damage": "damage.ogg", "explosion": "explosion.ogg"})
     return build("jet", "Strike jet", "air", "jet", s, seats, mounts, {"distance": 22.0, "height": 5.5}, audio,
                  tuning, {"anim": jet_anim()}, 500, 45)
 
@@ -342,6 +345,7 @@ def gunboat():
               "linear_damp": 0.1, "max_exit_speed": 6}
     audio = {"engine_idle": "boat_idle.ogg", "engine_load": "boat_load.ogg", "mg": "mg.ogg", "horn": "horn.ogg",
              "explosion": "explosion.ogg"}
+    audio.update({"start": "boat_start.ogg", "stop": "boat_stop.ogg", "water": "water.ogg", "splash": "splash.ogg", "reload_mg": "reload_mg.ogg", "enter": "hatch.ogg", "exit": "hatch.ogg", "damage": "damage.ogg", "explosion": "explosion.ogg"})
     return build("gunboat", "Gunboat", "water", "boat", s, seats, mounts, {"distance": 10.0, "height": 3.8}, audio,
                  tuning, {"chassis": {"draft": 0.22}, "water_only": True, "anim": gunboat_anim()}, 700, 20)
 
@@ -362,6 +366,7 @@ def motorcycle():
               "steering_limit_deg": 34, "suspension_travel": 0.2, "suspension_stiffness": 45, "max_exit_speed": 8}
     audio = {"engine_idle": "bike_idle.ogg", "engine_load": "bike_load.ogg", "horn": "horn.ogg",
              "explosion": "explosion.ogg"}
+    audio.update({"start": "bike_start.ogg", "stop": "bike_stop.ogg", "tyres_road": "tyres_road.ogg", "tyres_dirt": "tyres_dirt.ogg", "damage": "damage.ogg", "explosion": "explosion.ogg"})
     return build("motorcycle", "Motorcycle", "land", "bike", s, seats, [], {"distance": 4.5, "height": 1.7}, audio,
                  tuning, {"anim": motorcycle_anim()}, 150, 8)
 
