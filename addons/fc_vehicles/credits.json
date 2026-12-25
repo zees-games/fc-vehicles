@@ -116,16 +116,6 @@
  },
  {
   "paths": [
-   "addons/fc_vehicles/sounds/diesel_load.ogg"
-  ],
-  "title": "engine4_loop.wav",
-  "author": "ReadeOnly",
-  "licence": "CC0-1.0",
-  "url": "https://freesound.org/people/ReadeOnly/sounds/186934/",
-  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
- },
- {
-  "paths": [
    "addons/fc_vehicles/sounds/boat_idle.ogg"
   ],
   "title": "Large Ship Engine Idle",
@@ -223,5 +213,208 @@
   "licence": "CC0-1.0",
   "url": "https://freesound.org/people/qubodup/sounds/854476/",
   "changes": "From the hq preview: cut, mixed to mono, levelled and trimmed to one shot"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/diesel_load.ogg"
+  ],
+  "title": "Truck Revving Idling Engine Sound",
+  "author": "wesleywestmusic",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/wesleywestmusic/sounds/680686/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/tank_start.ogg"
+  ],
+  "title": "Start-up Sound - U.S. Army M1A1 Tank - Gas Turbine Engine.mp3",
+  "author": "adr1911",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/adr1911/sounds/542582/",
+  "changes": "From the hq preview: cut, mixed to mono"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/diesel_start.ogg",
+   "addons/fc_vehicles/sounds/diesel_stop.ogg"
+  ],
+  "title": "Diesel engine starting revving and stopping",
+  "author": "chlund",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/chlund/sounds/500193/",
+  "changes": "From the hq preview: cut, mixed to mono"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/bike_start.ogg"
+  ],
+  "title": "Motorcycle Start Engine.wav",
+  "author": "spenceomatic",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/spenceomatic/sounds/119774/",
+  "changes": "From the hq preview: cut, mixed to mono"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/bike_stop.ogg"
+  ],
+  "title": "ignition, engine start, idle, stop, motorcycle, bike, CB400 vtec 3",
+  "author": "AlexanderChe",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/AlexanderChe/sounds/362940/",
+  "changes": "From the hq preview: cut, mixed to mono"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/boat_start.ogg"
+  ],
+  "title": "boat outboard motor throaty start false starts idle rattle take off ride various speeds accelerate decelerate.flac",
+  "author": "kyles",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/kyles/sounds/637203/",
+  "changes": "From the hq preview: cut, mixed to mono"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/door_open.ogg",
+   "addons/fc_vehicles/sounds/door_close.ogg"
+  ],
+  "title": "Car Door open and close 3.wav",
+  "author": "NachtmahrTV",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/NachtmahrTV/sounds/556690/",
+  "changes": "From the hq preview: cut, mixed to mono"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/hatch.ogg"
+  ],
+  "title": "Metal_Hatch_Small_Open_03",
+  "author": "Rudmer_Rotteveel",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/Rudmer_Rotteveel/sounds/718445/",
+  "changes": "From the hq preview: cut, mixed to mono"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/tyres_dirt.ogg"
+  ],
+  "title": "driving on gravel road.wav",
+  "author": "leo153",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/leo153/sounds/521272/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/tyres_road.ogg"
+  ],
+  "title": "car moving 01.wav",
+  "author": "jazbavac",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/jazbavac/sounds/198523/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/water.ogg"
+  ],
+  "title": "Sailboat-wake_hissing-light_breeze.wav",
+  "author": "4billboards",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/4billboards/sounds/512126/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/splash.ogg"
+  ],
+  "title": "Big Water Splash",
+  "author": "qubodup",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/qubodup/sounds/442773/",
+  "changes": "From the hq preview: cut, mixed to mono"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/afterburner.ogg"
+  ],
+  "title": "Afterburner (Close, Screamer, Quick Onset)",
+  "author": "JSK_Productions",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/JSK_Productions/sounds/829068/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/flyby.ogg"
+  ],
+  "title": "Jet Flyby 02",
+  "author": "mrspivey",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/mrspivey/sounds/805169/",
+  "changes": "From the hq preview: cut, mixed to mono"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/reload_mg.ogg"
+  ],
+  "title": "An M60 machine gun being fully reloaded with the chain being replaced and top clamped shut // one take by ser\u00f8ut\u014dnin--depriv\u0259d",
+  "author": "ser\u00f8ut\u014dnin--depriv\u0259d",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/881369/",
+  "changes": "From the hq preview: cut, mixed to mono"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/reload_cannon.ogg"
+  ],
+  "title": "clank.wav",
+  "author": "Empiremonkey",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/Empiremonkey/sounds/616492/",
+  "changes": "From the hq preview: cut, mixed to mono, slowed to 0.6x"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/damage.ogg"
+  ],
+  "title": "Fast Collision",
+  "author": "qubodup",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/qubodup/sounds/332056/",
+  "changes": "From the hq preview: cut, mixed to mono"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/tank_stop.ogg"
+  ],
+  "title": "tank_engine.wav",
+  "author": "monosfera",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/monosfera/sounds/572294/",
+  "changes": "From the hq preview, by way of tank_idle: swept in pitch and volume into an engine start or stop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/jet_start.ogg",
+   "addons/fc_vehicles/sounds/jet_stop.ogg"
+  ],
+  "title": "engine.wav",
+  "author": "wmquincy101",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/wmquincy101/sounds/333104/",
+  "changes": "From the hq preview, by way of jet_idle: swept in pitch and volume into an engine start or stop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/boat_stop.ogg"
+  ],
+  "title": "Large Ship Engine Idle",
+  "author": "Suhuy",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/Suhuy/sounds/715171/",
+  "changes": "From the hq preview, by way of boat_idle: swept in pitch and volume into an engine start or stop"
  }
 ]

@@ -195,6 +195,13 @@
      "mg": "res://addons/fc_vehicles/sounds/mg.ogg",
      "horn": "res://addons/fc_vehicles/sounds/horn.ogg",
      "explosion": "res://addons/fc_vehicles/sounds/explosion.ogg",
+     "start": "res://addons/fc_vehicles/sounds/tank_start.ogg",
+     "stop": "res://addons/fc_vehicles/sounds/tank_stop.ogg",
+     "reload_cannon": "res://addons/fc_vehicles/sounds/reload_cannon.ogg",
+     "reload_mg": "res://addons/fc_vehicles/sounds/reload_mg.ogg",
+     "enter": "res://addons/fc_vehicles/sounds/hatch.ogg",
+     "exit": "res://addons/fc_vehicles/sounds/hatch.ogg",
+     "damage": "res://addons/fc_vehicles/sounds/damage.ogg",
      "top_speed_mps": 16
     },
     "textures": {
@@ -998,6 +1005,14 @@
      "mg": "res://addons/fc_vehicles/sounds/mg.ogg",
      "horn": "res://addons/fc_vehicles/sounds/horn.ogg",
      "explosion": "res://addons/fc_vehicles/sounds/explosion.ogg",
+     "start": "res://addons/fc_vehicles/sounds/diesel_start.ogg",
+     "stop": "res://addons/fc_vehicles/sounds/diesel_stop.ogg",
+     "tyres_road": "res://addons/fc_vehicles/sounds/tyres_road.ogg",
+     "tyres_dirt": "res://addons/fc_vehicles/sounds/tyres_dirt.ogg",
+     "reload_mg": "res://addons/fc_vehicles/sounds/reload_mg.ogg",
+     "enter": "res://addons/fc_vehicles/sounds/door_open.ogg",
+     "exit": "res://addons/fc_vehicles/sounds/door_close.ogg",
+     "damage": "res://addons/fc_vehicles/sounds/damage.ogg",
      "top_speed_mps": 30
     },
     "textures": {
@@ -1333,6 +1348,15 @@
      "cannon": "res://addons/fc_vehicles/sounds/jet_cannon.ogg",
      "missile": "res://addons/fc_vehicles/sounds/missile.ogg",
      "explosion": "res://addons/fc_vehicles/sounds/explosion.ogg",
+     "start": "res://addons/fc_vehicles/sounds/jet_start.ogg",
+     "stop": "res://addons/fc_vehicles/sounds/jet_stop.ogg",
+     "afterburner": "res://addons/fc_vehicles/sounds/afterburner.ogg",
+     "flyby": "res://addons/fc_vehicles/sounds/flyby.ogg",
+     "reload_cannon": "res://addons/fc_vehicles/sounds/reload_cannon.ogg",
+     "tyres_road": "res://addons/fc_vehicles/sounds/tyres_road.ogg",
+     "enter": "res://addons/fc_vehicles/sounds/hatch.ogg",
+     "exit": "res://addons/fc_vehicles/sounds/hatch.ogg",
+     "damage": "res://addons/fc_vehicles/sounds/damage.ogg",
      "top_speed_mps": 200
     },
     "textures": {
@@ -1759,6 +1783,14 @@
      "mg": "res://addons/fc_vehicles/sounds/mg.ogg",
      "horn": "res://addons/fc_vehicles/sounds/horn.ogg",
      "explosion": "res://addons/fc_vehicles/sounds/explosion.ogg",
+     "start": "res://addons/fc_vehicles/sounds/boat_start.ogg",
+     "stop": "res://addons/fc_vehicles/sounds/boat_stop.ogg",
+     "water": "res://addons/fc_vehicles/sounds/water.ogg",
+     "splash": "res://addons/fc_vehicles/sounds/splash.ogg",
+     "reload_mg": "res://addons/fc_vehicles/sounds/reload_mg.ogg",
+     "enter": "res://addons/fc_vehicles/sounds/hatch.ogg",
+     "exit": "res://addons/fc_vehicles/sounds/hatch.ogg",
+     "damage": "res://addons/fc_vehicles/sounds/damage.ogg",
      "top_speed_mps": 18
     },
     "textures": {
@@ -1972,6 +2004,11 @@
      "engine_load": "res://addons/fc_vehicles/sounds/bike_load.ogg",
      "horn": "res://addons/fc_vehicles/sounds/horn.ogg",
      "explosion": "res://addons/fc_vehicles/sounds/explosion.ogg",
+     "start": "res://addons/fc_vehicles/sounds/bike_start.ogg",
+     "stop": "res://addons/fc_vehicles/sounds/bike_stop.ogg",
+     "tyres_road": "res://addons/fc_vehicles/sounds/tyres_road.ogg",
+     "tyres_dirt": "res://addons/fc_vehicles/sounds/tyres_dirt.ogg",
+     "damage": "res://addons/fc_vehicles/sounds/damage.ogg",
      "top_speed_mps": 38
     },
     "textures": {
