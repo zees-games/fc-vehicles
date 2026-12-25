@@ -13,10 +13,10 @@
    "enabled": true,
    "tuning": {
     "mass": 20000,
-    "engine_force": 180000,
+    "engine_force": 260000,
     "top_speed": 14,
     "reverse_fraction": 0.45,
-    "brake_force": 90000,
+    "brake_force": 135000,
     "suspension_travel": 0.3,
     "suspension_stiffness": 50,
     "damping_compression": 0.6,
@@ -212,7 +212,7 @@
      "ultra": "res://addons/fc_vehicles/tank/textures/ultra"
     },
     "chassis": {
-      "grip_across": 0.4,
+      "grip_across": 0.4, "grip_along": 1.4,
      "road_wheels": 6,
      "turn_rate_deg": 40
     },
@@ -1212,9 +1212,9 @@
    "enabled": true,
    "tuning": {
     "mass": 9000,
-    "engine_force": 100000,
+    "engine_force": 160000,
     "top_speed": 200,
-    "brake_force": 55000,
+    "brake_force": 85000,
     "suspension_travel": 0.4,
     "suspension_stiffness": 45,
     "damping_compression": 0.7,
@@ -1270,7 +1270,7 @@
     }
    ],
    "meta": {
-    "chassis": {"stall_speed": 45, "corner_speed": 90},
+    "chassis": {"stall_speed": 35, "corner_speed": 70},
     "mounts": [
      {
       "id": "cannon",
