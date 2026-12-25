@@ -1924,9 +1924,6 @@
      "clearance": 0.45,
      "height": 1.8,
      "meta": {
-      "chassis": {
-       "wheelie_deg": 8
-      },
       "cameras": {
        "third": {
         "distance": 4.5,
