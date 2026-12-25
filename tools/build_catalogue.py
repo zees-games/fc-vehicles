@@ -85,6 +85,77 @@ class Scene:
             f.write("\n\n".join([head, "\n".join(self.ext)] + self.subs + self.nodes) + "\n")
 
 
+X, Y, Z = [1, 0, 0], [0, 1, 0], [0, 0, 1]
+# The track meshes carry 1.19 of V a metre, falling towards +Z: a rising offset runs the lower run backwards.
+TRACK_UV, TRACK_AXIS = 1.19, Y
+
+
+def turn(source, gain, axis):
+    return ["turn", source, round(gain, 4), axis]
+
+
+def move(source, gain, axis):
+    return ["move", source, gain, axis]
+
+
+def part(path, *ops):
+    return {"path": path, "ops": list(ops)}
+
+
+def tank_anim():
+    parts, rays = [], []
+    for side, track in (("L", "dist_l"), ("R", "dist_r")):
+        for i in range(6):
+            sus = "sus%d" % len(rays)
+            rays.append({"path": "Model/Wheel%s%d" % (side, i), "radius": 0.4, "travel": 0.08})
+            parts.append(part("Model/Wheel%s%d" % (side, i), move(sus, 1, Y), turn(track, -1 / 0.4, X)))
+        for wheel in ("Sprocket", "Idler"):
+            parts.append(part("Model/%s%s" % (wheel, side), turn(track, -1 / 0.42, X)))
+    parts.append(part("Model/Turret/Gun/GunBarrel", move("recoil0", 0.35, Z)))
+    parts.append(part("Model/Turret/MGYaw/MGPitch/MGGun", move("recoil1", 0.05, Z)))
+    tracks = [{"path": "Model/Track%s" % side, "source": "dist_%s" % side.lower(), "gain": TRACK_UV, "axis": TRACK_AXIS}
+              for side in "LR"]
+    return {"half_track": 1.3, "wheelbase": 4.5, "parts": parts, "rays": rays, "tracks": tracks,
+            "guns": ["cannon", "mg"]}
+
+
+def humvee_anim():
+    parts, rays = [], []
+    for i, key in enumerate(("FL", "FR", "RL", "RR")):
+        rays.append({"path": "Wheel" + key, "radius": 0.461, "travel": 0.12})
+        ops = [move("sus%d" % i, 1, Y)]
+        if key[0] == "F":
+            ops.append(turn("free_steer", 1, Y))
+        ops.append(turn("free_" + key[1].lower(), -1 / 0.461, X))
+        parts.append(part("Wheel%s/Visual" % key, *ops))
+    parts.append(part("Model/MGYaw/MGPitch/MGGun", move("recoil0", 0.06, Z)))
+    return {"half_track": 0.91, "wheelbase": 3.35, "max_steer_deg": 32, "parts": parts, "rays": rays, "guns": ["mg"]}
+
+
+def jet_anim():
+    return {"wheelbase": 6.3, "gear_height": 8.0, "gear_speed": 30.0,
+            "parts": [part("Model/Stab%s" % side, turn("pitch", -0.3, X), turn("roll", roll, X))
+                      for side, roll in (("L", -0.2), ("R", 0.2))],
+            "flames": [{"path": "Model/Exhaust%s" % side, "radius": 0.38, "length": 3.5} for side in "LR"],
+            "clips": {"player": "Anim", "gear": ["gear_down", "gear_up"], "canopy": ["canopy_open", "canopy_close"]}}
+
+
+def gunboat_anim():
+    return {"wheelbase": 4.0, "guns": ["mg"], "parts": [
+        part("Model/Outboard", turn("steer", -1.2, Y)), part("Model/Helm", turn("steer", 4.0, Z)),
+        part("Model/MGYaw/MGPitch/MGGun", move("recoil0", 0.05, Z))]}
+
+
+def motorcycle_anim():
+    # The fork turns about its own raked axis, from the front hub up to the steering head.
+    rake = [0, 0.884, 0.468]
+    return {"half_track": 0.0, "wheelbase": 1.45, "max_steer_deg": 28, "parts": [
+        part("Model/Lean/Fork", turn("steer", 1.0, rake)),
+        part("Model/Lean/Fork/WheelFront", turn("dist_l", -1 / 0.32, X)),
+        part("Model/Lean/WheelRear", turn("dist_l", -1 / 0.32, X))],
+        "clips": {"player": "Anim", "stand": ["stand_down", "stand_up"]}}
+
+
 def build(vid, name, category, chassis, scene, seats, mounts, third, audio, tuning, extra, health, cost, kind=2):
     """seats: (id, label, drives, fire, attach parent, attach pos, eye parent, eye pos, exits in ground x/z)."""
     scene.group("Seats")
@@ -146,7 +217,7 @@ def tank():
     audio = {"engine_idle": "tank_idle.ogg", "engine_load": "tank_load.ogg", "tracks": "tank_tracks.ogg",
              "cannon": "cannon.ogg", "mg": "mg.ogg", "horn": "horn.ogg", "explosion": "explosion.ogg"}
     return build("tank", "Battle tank", "land", "tracked", s, seats, mounts, {"distance": 11.0, "height": 4.2}, audio,
-                 tuning, {"chassis": {"road_wheels": 6, "turn_rate_deg": 40}}, 1500, 40)
+                 tuning, {"chassis": {"road_wheels": 6, "turn_rate_deg": 40}, "anim": tank_anim()}, 1500, 40)
 
 
 def humvee():
@@ -173,7 +244,7 @@ def humvee():
     audio = {"engine_idle": "diesel_idle.ogg", "engine_load": "diesel_load.ogg", "mg": "mg.ogg", "horn": "horn.ogg",
              "explosion": "explosion.ogg"}
     return build("humvee", "Humvee", "land", "wheeled", s, seats, mounts, {"distance": 7.5, "height": 3.0}, audio,
-                 tuning, {}, 600, 18, kind=0)
+                 tuning, {"anim": humvee_anim()}, 600, 18, kind=0)
 
 
 def backwards(tracks):
@@ -231,7 +302,7 @@ def jet():
     audio = {"engine_idle": "jet_idle.ogg", "engine_load": "jet_load.ogg", "cannon": "jet_cannon.ogg", "missile": "missile.ogg",
              "explosion": "explosion.ogg"}
     return build("jet", "Strike jet", "air", "jet", s, seats, mounts, {"distance": 22.0, "height": 5.5}, audio,
-                 tuning, {}, 500, 45)
+                 tuning, {"anim": jet_anim()}, 500, 45)
 
 
 def gunboat():
@@ -252,7 +323,7 @@ def gunboat():
     audio = {"engine_idle": "boat_idle.ogg", "engine_load": "boat_load.ogg", "mg": "mg.ogg", "horn": "horn.ogg",
              "explosion": "explosion.ogg"}
     return build("gunboat", "Gunboat", "water", "boat", s, seats, mounts, {"distance": 10.0, "height": 3.8}, audio,
-                 tuning, {"chassis": {"draft": 0.4}, "water_only": True}, 700, 20)
+                 tuning, {"chassis": {"draft": 0.4}, "water_only": True, "anim": gunboat_anim()}, 700, 20)
 
 
 def motorcycle():
@@ -272,7 +343,7 @@ def motorcycle():
     audio = {"engine_idle": "bike_idle.ogg", "engine_load": "bike_load.ogg", "horn": "horn.ogg",
              "explosion": "explosion.ogg"}
     return build("motorcycle", "Motorcycle", "land", "bike", s, seats, [], {"distance": 4.5, "height": 1.7}, audio,
-                 tuning, {}, 150, 8)
+                 tuning, {"anim": motorcycle_anim()}, 150, 8)
 
 
 def dump(path, data):

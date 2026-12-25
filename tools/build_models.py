@@ -598,6 +598,10 @@ def jet():
             return "Canopy"
         if o.name.startswith(("Object_21", "Object_22")):
             return "Nozzle" + ("L" if c.x < 0 else "R")
+        # The all-moving tailplanes are the source's own thin islands aft of the wing.
+        d = hi - lo
+        if c.y < -6.0 and abs(c.x) > 1.5 and d.x > 2.0 and d.y > 3.0 and d.z < 0.15:
+            return "Stab" + ("L" if c.x < 0 else "R")
         return "Airframe"
     parts = split(objs, rule, by_island=True)
     # The source paints the aircraft with scans of printed artwork that carry signatures,
@@ -622,6 +626,9 @@ def jet():
     jet_gear(frame, lift)
     lo, hi = bounds(parts["Canopy"])
     pivot(parts["Canopy"], (0, lo.y, lo.z))
+    for n in ("StabL", "StabR"):
+        a, b = bounds(parts[n])
+        pivot(parts[n], (a + b) / 2)
     for n in ("NozzleL", "NozzleR"):
         a, b = bounds(parts[n])
         pivot(parts[n], (a + b) / 2)
