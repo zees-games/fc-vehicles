@@ -8,7 +8,7 @@ root sits at the centre of its hull box, `LIFT` above the ground, which is what 
 rigid chassis expect. Edit here and rerun; the .tscn files are output.
 Sound files are listed in the catalogue only when they exist.
 """
-import json, os
+import json, math, os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADDON = os.path.join(ROOT, "addons/fc_vehicles")
@@ -58,6 +58,26 @@ class Scene:
         self.nodes.append('[node name="%s" type="VehicleWheel3D" parent="."]\n%s\nwheel_radius = %g\nwheel_rest_length = 0.15%s'
                           % (name, self.at(self.local((hub[0], hub[1] + 0.1, hub[2]))), radius, flags))
         self.nodes.append('[node name="Visual" parent="%s" instance=ExtResource("wheel_%s")]' % (name, key))
+
+    def animations(self, clips):
+        """An AnimationPlayer "Anim" for the runtime to play. clips: name -> tracks of
+        (node path and property, times, values); a visibility track steps."""
+        names = []
+        for name, tracks in clips.items():
+            rows = ['[sub_resource type="Animation" id="%s"]\nresource_name = "%s"\nlength = %g'
+                    % (name, name, max(t[1][-1] for t in tracks))]
+            for i, (path, times, values) in enumerate(tracks):
+                step = isinstance(values[0], bool)
+                keys = '"times": PackedFloat32Array(%s),\n"transitions": PackedFloat32Array(%s),\n"update": %d,\n"values": [%s]' % (
+                    ", ".join("%g" % t for t in times), ", ".join("1" for t in times), int(step),
+                    ", ".join(str(v).lower() if step else "%g" % v for v in values))
+                rows.append("\n".join(["tracks/%d/%s" % (i, row) for row in (
+                    'type = "value"', "imported = false", "enabled = true", 'path = NodePath("%s")' % path,
+                    "interp = %d" % (1 if step else 2), "loop_wrap = false", "keys = {\n%s\n}" % keys)]))
+            self.subs.append("\n".join(rows))
+            names.append('&"%s": SubResource("%s")' % (name, name))
+        self.subs.append('[sub_resource type="AnimationLibrary" id="clips"]\n_data = {\n%s\n}' % ",\n".join(names))
+        self.nodes.append('[node name="Anim" type="AnimationPlayer" parent="."]\nlibraries = {\n&"": SubResource("clips")\n}')
 
     def save(self):
         head = "[gd_scene load_steps=%d format=3]" % (len(self.ext) + len(self.subs) + 1)
@@ -156,6 +176,33 @@ def humvee():
                  tuning, {}, 600, 18, kind=0)
 
 
+def backwards(tracks):
+    """The same movement from its end to its start."""
+    end = max(t[1][-1] for t in tracks)
+    out = []
+    for path, times, values in tracks:
+        times, values = [round(end - t, 3) for t in reversed(times)], list(reversed(values))
+        if isinstance(values[0], bool):  # a step holds its value until the next key
+            values = values[1:] + values[-1:]
+        out.append((path, times, values))
+    return out
+
+
+def jet_clips():
+    """Gear and canopy. The nose leg folds forward and the mains aft, then the doors swing
+    shut under them; a stowed leg is hidden, the belly has no well to hold it."""
+    quarter = math.pi / 2
+    up = []
+    for leg, turn in (("GearNose", quarter), ("GearLeft", -quarter), ("GearRight", -quarter)):
+        up.append(("Model/%s:rotation:x" % leg, [0, 0.3, 1.9], [0, 0, turn]))
+        up.append(("Model/%s:visible" % leg, [0, 2.4], [True, False]))
+    for door, x, lean in (("GearNoseDoorLeft", -1, 0.12), ("GearNoseDoorRight", 1, 0.12),
+                          ("GearDoorLeft", -1, 0.15), ("GearDoorRight", 1, 0.15)):
+        up.append(("Model/%s:rotation:z" % door, [0, 1.6, 2.4], [0, 0, -x * (quarter + lean)]))
+    canopy = [("Model/Canopy:rotation:x", [0, 1.8], [0, 0.6])]
+    return {"gear_up": up, "gear_down": backwards(up), "canopy_open": canopy, "canopy_close": backwards(canopy)}
+
+
 def jet():
     s = Scene("jet", "Jet", 1.2, mass=9000, slide=-1.2)
     # The chassis measures the first box for its wheel rays (nose 0.7 of the half length
@@ -180,7 +227,8 @@ def jet():
     tuning = {"mass": 9000, "engine_force": 70000, "top_speed": 200, "brake_force": 40000, "suspension_travel": 0.4,
               "suspension_stiffness": 45, "damping_compression": 0.7, "damping_relaxation": 0.85, "linear_damp": 0.0,
               "max_exit_speed": 4, "allow_exit_when_inverted": True}
-    audio = {"engine_idle": "jet_idle.ogg", "engine_load": "jet_load.ogg", "cannon": "mg.ogg", "missile": "missile.ogg",
+    s.animations(jet_clips())
+    audio = {"engine_idle": "jet_idle.ogg", "engine_load": "jet_load.ogg", "cannon": "jet_cannon.ogg", "missile": "missile.ogg",
              "explosion": "explosion.ogg"}
     return build("jet", "Strike jet", "air", "jet", s, seats, mounts, {"distance": 22.0, "height": 5.5}, audio,
                  tuning, {}, 500, 45)
@@ -216,6 +264,9 @@ def motorcycle():
         ("rider", "Rider", True, False, "Seats", (0, 0.82, 0.12), "Seats", (0, 1.48, -0.05), exits),
         ("pillion", "Pillion", False, False, "Seats", (0, 0.92, 0.48), "Seats", (0, 1.6, 0.35), exits),
     ]
+    # The mesh rests folded along the frame; +x swings its foot down to the ground.
+    down = [("Model/Lean/Kickstand:rotation:x", [0, 0.35], [0, 1.35])]
+    s.animations({"stand_up": backwards(down), "stand_down": down})
     tuning = {"mass": 260, "engine_force": 3200, "top_speed": 38, "reverse_fraction": 0.1, "brake_force": 3000,
               "steering_limit_deg": 34, "suspension_travel": 0.2, "suspension_stiffness": 45, "max_exit_speed": 8}
     audio = {"engine_idle": "bike_idle.ogg", "engine_load": "bike_load.ogg", "horn": "horn.ogg",

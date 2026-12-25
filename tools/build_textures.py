@@ -10,7 +10,7 @@ colour factor. Deterministic: the same inputs give the same pixels.
 """
 import json, os, sys, glob, zlib
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 TIERS = {"low": 256, "medium": 512, "high": 1024, "very_high": 2048, "ultra": 4096}
@@ -39,8 +39,10 @@ def noise(rng, size, cells):
     return top * (1 - f[:, None]) + bot * f[:, None] - 0.5
 
 
-def detail(kind, size=2048):
-    """(albedo, normal, orm) of one surface kind. One tile is one metre."""
+def detail(kind, size=4096):
+    """(albedo, normal, orm) of one surface kind. One tile is one metre. Seams and rivets
+    are laid out in 2048ths of the tile; a larger size adds grain and scratches that
+    only its own tier can hold."""
     rng = np.random.default_rng(zlib.crc32(kind.encode()))
     broad = noise(rng, size, 8) + 0.5 * noise(rng, size, 32)
     mid = noise(rng, size, 128)
@@ -48,15 +50,17 @@ def detail(kind, size=2048):
     height = np.zeros((size, size), np.float32)
     albedo = 0.93 + broad * 0.10 + mid * 0.04
     rough = 0.88 + broad * 0.20 + fine * 0.08
+    k = size // 2048
     if kind == "panel":
         height += fine * 0.12 + mid * 0.2
         y, x = np.mgrid[0:size, 0:size]
         step = size // 2
-        seam = ((x % step) < 4) | ((y % step) < 4) | (((y + step // 2) % step < 3) & (x < step))
+        seam = ((x % step) < 4 * k) | ((y % step) < 4 * k) | (((y + step // 2) % step < 3 * k) & (x < step))
         height[seam] -= 1.6
         albedo[seam] *= 0.72
-        for off in (16, step - 14):
-            rivet = (((x % step - off) ** 2 + (y % 64 - 32) ** 2) < 16) | (((y % step - off) ** 2 + (x % 64 - 32) ** 2) < 16)
+        for off in (16 * k, step - 14 * k):
+            gap, half, r2 = 64 * k, 32 * k, (4 * k) ** 2
+            rivet = (((x % step - off) ** 2 + (y % gap - half) ** 2) < r2) | (((y % step - off) ** 2 + (x % gap - half) ** 2) < r2)
             height[rivet] += 0.8
             albedo[rivet] *= 0.9
         streak = np.repeat(noise(rng, size, 256)[:1], size, axis=0)
@@ -72,15 +76,60 @@ def detail(kind, size=2048):
         height += fine * 0.45
     else:  # cast
         height += fine * 0.6 + mid * 0.5
-    dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * 0.5
-    dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 0.5
+    if k > 1:
+        grain = noise(rng, size, size // 3)
+        marks = scratches(rng, size, 1.0 if kind in ("panel", "metal") else 0.35)
+        height += grain * 0.22 - marks * 0.3
+        albedo += grain * 0.03 + marks * (0.07 if kind in ("panel", "metal") else 0.03)
+        rough += grain * 0.05 - marks * 0.12
+    dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * 0.5 * k
+    dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 0.5 * k
     n = np.dstack((-dx, dy, np.ones_like(dx)))
     n /= np.linalg.norm(n, axis=2, keepdims=True)
-
-    def u8(a):
-        return Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
     orm = np.dstack((np.ones_like(rough), rough, np.ones_like(rough)))
     return u8(np.dstack([albedo] * 3)), u8(n * 0.5 + 0.5), u8(orm)
+
+
+def u8(a):
+    return Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
+
+
+def scratches(rng, size, density):
+    """Thin random scratches, 0..1, tiling."""
+    img = Image.new("L", (size, size), 0)
+    draw = ImageDraw.Draw(img)
+    for _ in range(int(density * size * size / 12000)):
+        x, y = rng.integers(0, size, 2)
+        turn, run = rng.uniform(0, 2 * np.pi), rng.uniform(4, 40) * size / 4096
+        x1, y1 = x + run * np.cos(turn), y + run * np.sin(turn)
+        fill = int(rng.integers(70, 255))
+        for ox in (-size, 0, size):
+            for oy in (-size, 0, size):
+                if -50 < x + ox < size + 50 and -50 < y + oy < size + 50:
+                    draw.line((float(x + ox), float(y + oy), float(x1 + ox), float(y1 + oy)), fill=fill)
+    return np.asarray(img, np.float32) / 255.0
+
+
+def enhance(img, edge, filename):
+    """A source sheet enlarged to `edge` with surface detail drawn at that size: grain,
+    mottling and scratches, the same field in the albedo, normal and ORM of one surface."""
+    stem, part = filename.rsplit(".", 1)[0].rsplit("_", 1)
+    rng = np.random.default_rng(zlib.crc32(stem.encode()))
+    big = img.resize((edge, edge), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2))
+    grain = noise(rng, edge, edge // 3) + 0.7 * noise(rng, edge, edge // 12) + 0.6 * noise(rng, edge, edge // 64)
+    marks = scratches(rng, edge, 0.6)
+    a = np.asarray(big, np.float32) / 255.0
+    if part == "albedo":
+        a = a * (1.0 + grain * 0.14)[..., None] + (marks * 0.07)[..., None]
+    elif part == "normal":
+        height = grain * 0.45 - marks * 0.35
+        n = a * 2.0 - 1.0
+        n[..., 0] -= (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * 0.5
+        n[..., 1] += (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 0.5
+        a = n / np.linalg.norm(n, axis=2, keepdims=True) * 0.5 + 0.5
+    else:
+        a[..., 1] += grain * 0.09 - marks * 0.1
+    return u8(a)
 
 
 def plain(img, name):
@@ -183,9 +232,6 @@ def airframe(size=4096, metres=18.4):
     dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 0.5
     n = np.dstack((-dx, dy, np.ones_like(dx)))
     n /= np.linalg.norm(n, axis=2, keepdims=True)
-
-    def u8(a):
-        return Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
     rgb = np.dstack((value * 0.965 + stain * 0.012, value * 0.995, value * 1.025 - stain * 0.012))
     return u8(rgb), u8(n * 0.5 + 0.5), u8(np.dstack((1 - groove * 0.35, r, np.zeros_like(r))))
 
@@ -204,17 +250,29 @@ def kind_of(name, metallic):
 
 
 def save_tiers(vid, filename, img, cap):
+    """One file per tier. Tiers up to the source's size are reductions of it; above that
+    they are cut from an enhanced copy, so each one holds detail the tier below lacks."""
+    size = max(img.size)
+    goal = size
+    if filename.endswith(".jpg") and cap > 1024 and img.width == img.height:
+        goal = max(size, 2048 if filename.endswith("_orm.jpg") else cap)
+    big = None
     for tier, edge in TIERS.items():
-        top = min(edge, cap, max(img.size))
-        k = top / max(img.size)
-        out = img if k == 1 else img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
+        top = min(edge, cap, goal)
+        source = img
+        if top > size:
+            big = big or enhance(img, min(cap, goal), filename)
+            source = big
+        k = top / max(source.size)
+        out = source if k == 1 else source.resize((max(1, round(source.width * k)), max(1, round(source.height * k))), Image.LANCZOS)
         folder = os.path.join(OUT, vid, "textures", tier)
         os.makedirs(folder, exist_ok=True)
         path = os.path.join(folder, filename)
         if filename.endswith(".png"):
             out.save(path, optimize=True)
         else:
-            out.save(path, quality=93 if "_normal" in filename else 90, subsampling=0 if "_normal" in filename else 2)
+            quality = 93 if "_normal" in filename else 90
+            out.save(path, quality=quality - 6 if top > 2048 else quality, subsampling=0 if "_normal" in filename else 2)
 
 
 def sources():
@@ -278,7 +336,11 @@ def patch(vid, path, src, done):
         colour = list(pbr.get("baseColorFactor", [1, 1, 1, 1]))
         metallic = pbr.get("metallicFactor", 1.0)
         rough = pbr.get("roughnessFactor", 1.0)
-        cap = 1024 if vid == "humvee" and name.startswith(SMALL) else 4096
+        cap = 4096
+        if name.startswith(("bullet", "m2hb_grips")):
+            cap = 2048 if vid == "gunboat" else 1024
+        if vid == "humvee" and name.startswith(SMALL):
+            cap = 1024
 
         def file_of(tex):
             return os.path.join(sdir, sdoc["images"][sdoc["textures"][tex["index"]]["source"]]["uri"])
@@ -319,8 +381,8 @@ def patch(vid, path, src, done):
                     if not sets:
                         sets.update(enumerate(detail(kind)))
                     return sets[i]
-                out["baseColorTexture"] = put(kind + "_albedo.jpg", lambda: part(0), 2048)
-                new["normalTexture"] = put(kind + "_normal.jpg", lambda: part(1), 2048)
+                out["baseColorTexture"] = put(kind + "_albedo.jpg", lambda: part(0), 4096)
+                new["normalTexture"] = put(kind + "_normal.jpg", lambda: part(1), 4096)
                 out["metallicRoughnessTexture"] = put(kind + "_orm.jpg", lambda: part(2), 2048)
                 # The detail's green channel averages 0.88.
                 out["roughnessFactor"] = round(min(1.0, rough / 0.88), 3)
@@ -328,6 +390,12 @@ def patch(vid, path, src, done):
             out["baseColorFactor"] = [0.12, 0.16, 0.2, 0.35]
             out["metallicFactor"], out["roughnessFactor"] = 0.6, 0.05
             new["alphaMode"] = "BLEND"
+        if name.startswith("Glowing"):
+            # The head-up display's combiner: a faint green pane the pilot looks through.
+            # The source's full emission would paint it solid.
+            out = {"baseColorFactor": [0.3, 0.9, 0.4, 0.1], "metallicFactor": 0.0, "roughnessFactor": 0.05}
+            new["alphaMode"] = "BLEND"
+            new["emissiveFactor"] = [0.03, 0.12, 0.02]
         new["pbrMetallicRoughness"] = out
         mats.append(new)
     doc["materials"] = mats

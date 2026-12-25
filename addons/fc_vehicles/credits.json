@@ -186,6 +186,16 @@
  },
  {
   "paths": [
+   "addons/fc_vehicles/sounds/jet_cannon.ogg"
+  ],
+  "title": "Autocannon Three Shot Burst",
+  "author": "qubodup",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/qubodup/sounds/854186/",
+  "changes": "From the hq preview: cut, mixed to mono, levelled and trimmed to the first shot"
+ },
+ {
+  "paths": [
    "addons/fc_vehicles/sounds/horn.ogg"
   ],
   "title": "truck real horn honk quick polite warning.flac",
