@@ -644,30 +644,37 @@ def jet():
 
 # --- gunboat ----------------------------------------------------------------------------
 def gunboat():
-    objs = load("gunboat", -90.0, 1.0)
+    scale = 1.15
+    objs = load("gunboat", 0.0, scale)
     size = recentre(objs)
+    # The outboard's leg hangs below the tubes: the origin belongs at the bottom of the boat.
+    keel = min(v.co.z for o in objs if not o.name.startswith(("Main2_", "Orange")) for v in o.data.vertices)
+    for o in objs:
+        o.data.transform(Matrix.Translation((0, 0, -keel)))
 
     def rule(o, c, lo, hi):
-        if "ensign" in o.data.materials[0].name:
-            return None  # a national flag
-        if c.y < -3.0 and c.z < 1.0 and abs(c.x) < 0.45 and hi.z < 1.25:
+        if o.name.startswith("Orange"):
+            return None  # a life ring with a company name on it
+        if o.name.startswith("Main2_"):
             return "Outboard"
-        if o.name.startswith("Object_50"):
-            return "Helm"
         return "Hull"
-    parts = split(objs, rule)
+    parts = split(objs, rule, by_island=False)
     box_uv(parts.values(), textured_materials("gunboat"))
-    rename(parts.values(), {"DDG51_Boat_" + n: material("boat_" + n) for n in ("fittings", "shell", "collar")})
-    for n in ("Outboard", "Helm"):
-        if n in parts:
-            a, b = bounds(parts[n])
-            mid = (a + b) / 2
-            pivot(parts[n], (mid.x, b.y, b.z) if n == "Outboard" else mid)
+    rename(parts.values(), {n: material("crrc_" + k) for n, k in (("Main", "rubber"), ("Metal", "metal"))})
+    a, b = bounds(parts["Outboard"])
+    pivot(parts["Outboard"], ((a.x + b.x) / 2, b.y, b.z))
+    # A tiller reaching forward from the motor to the coxswain.
+    grip = material("tiller_rubber", (0.02, 0.02, 0.022, 1), 0.0, 0.8)
+    root, end = Vector((0, b.y - 0.08, b.z - 0.12)), Vector((0.12, b.y + 0.62, b.z - 0.1))
+    helm = join("Helm", [cylinder("a", root, end, 0.022, material("pedestal_steel", (0.09, 0.095, 0.1, 1), 0.7, 0.45), 16),
+                         cylinder("g", root.lerp(end, 0.7), end + (end - root) * 0.05, 0.032, grip, 16)])
+    box_uv([helm], set())
+    pivot(helm, root)
     frame = parts["Hull"]
-    gy = 1.55
+    gy = 0.7
     hit = frame.ray_cast(Vector((0, gy, 2.2)), Vector((0, 0, -1)))
-    deck = hit[1].z if hit[0] else 0.7
-    print("DECK", deck, "size", size)
+    deck = hit[1].z if hit[0] else 0.3
+    print("DECK", deck, "size", size, "outboard", a, b)
     steel = material("pedestal_steel", (0.09, 0.095, 0.1, 1), 0.7, 0.45)
     pin = Vector((0, gy, deck + 1.07))
     post = [lathe("p", (0, gy, deck), [(-0.05, 0), (-0.05, 0.26), (0.025, 0.26), (0.03, 0.17), (0.06, 0.125), (0.14, 0.085),
@@ -713,7 +720,7 @@ def gunboat():
     lo, hi = bounds(gun)
     tip = [v.co.z for v in gun.data.vertices if v.co.y + pin.y > hi.y - 0.1]
     empty("MGMuzzle", (0, hi.y + 0.03, pin.z + (min(tip) + max(tip)) / 2), mgp)
-    empty("Wake", (0, -3.9, 0.3))
+    empty("Wake", (0, -2.7, 0.2))
     export("gunboat", "gunboat", [o for o in bpy.context.scene.objects if not o.parent])
     report("gunboat", size, {"deck": round(deck, 3)})
 

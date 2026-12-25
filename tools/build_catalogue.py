@@ -221,7 +221,7 @@ def tank():
 
 
 def humvee():
-    s = Scene("humvee", "Humvee", 1.1, body="VehicleBody3D", mass=2600)
+    s = Scene("humvee", "Utility truck", 1.1, body="VehicleBody3D", mass=2600)
     s.box("Hull", (2.2, 1.1, 4.6), (0, 1.15, 0))
     s.box("Cab", (2.1, 0.45, 2.4), (0, 1.9, 0.2))
     s.model()
@@ -243,7 +243,7 @@ def humvee():
               "centre_of_mass_drop": 0.5, "max_exit_speed": 6}
     audio = {"engine_idle": "diesel_idle.ogg", "engine_load": "diesel_load.ogg", "mg": "mg.ogg", "horn": "horn.ogg",
              "explosion": "explosion.ogg"}
-    return build("humvee", "Humvee", "land", "wheeled", s, seats, mounts, {"distance": 7.5, "height": 3.0}, audio,
+    return build("humvee", "Utility truck", "land", "wheeled", s, seats, mounts, {"distance": 7.5, "height": 3.0}, audio,
                  tuning, {"anim": humvee_anim()}, 600, 18, kind=0)
 
 
@@ -307,14 +307,14 @@ def jet():
 
 def gunboat():
     s = Scene("gunboat", "Gunboat", 0.6, mass=2500)
-    s.box("Hull", (2.5, 1.2, 7.2), (0, 0.6, 0))
+    s.box("Hull", (2.35, 0.9, 5.1), (0, 0.5, 0))
     s.model()
-    exits = [(-1.9, 1.0), (1.9, 1.0), (-1.9, -1.5), (1.9, -1.5), (0, 4.6)]
+    exits = [(-1.8, 0.8), (1.8, 0.8), (-1.8, -1.2), (1.8, -1.2), (0, 3.4)]
     seats = [
-        ("driver", "Driver", True, False, "Seats", (0.17, 1.2, 0.85), "Seats", (0.17, 2.3, 0.75), exits),
+        ("driver", "Driver", True, False, "Seats", (0.45, 0.65, 1.45), "Seats", (0.45, 1.6, 1.4), exits),
         ("gunner", "Gunner", False, True, "Model/MGYaw", (0, -0.55, 0.6), "Model/MGYaw/MGPitch", (0, 0.28, 0.55), exits),
-        ("passenger_left", "Left passenger", False, False, "Seats", (-0.6, 1.0, 1.8), "Seats", (-0.6, 1.75, 1.7), exits),
-        ("passenger_right", "Right passenger", False, False, "Seats", (0.6, 1.0, 1.8), "Seats", (0.6, 1.75, 1.7), exits),
+        ("passenger_left", "Left passenger", False, False, "Seats", (-0.62, 0.65, 0.5), "Seats", (-0.62, 1.45, 0.4), exits),
+        ("passenger_right", "Right passenger", False, False, "Seats", (0.62, 0.65, 0.5), "Seats", (0.62, 1.45, 0.4), exits),
     ]
     mounts = [mount("mg", "gunner", "Model/MGYaw", "Model/MGYaw/MGPitch", "Model/MGYaw/MGPitch/MGMuzzle",
                     150, -10, 45, 120, "mg", 22, 0.0, 550, 750, 200, 5.0)]
@@ -323,7 +323,7 @@ def gunboat():
     audio = {"engine_idle": "boat_idle.ogg", "engine_load": "boat_load.ogg", "mg": "mg.ogg", "horn": "horn.ogg",
              "explosion": "explosion.ogg"}
     return build("gunboat", "Gunboat", "water", "boat", s, seats, mounts, {"distance": 10.0, "height": 3.8}, audio,
-                 tuning, {"chassis": {"draft": 0.4}, "water_only": True, "anim": gunboat_anim()}, 700, 20)
+                 tuning, {"chassis": {"draft": 0.22}, "water_only": True, "anim": gunboat_anim()}, 700, 20)
 
 
 def motorcycle():

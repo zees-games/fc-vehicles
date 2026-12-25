@@ -46,11 +46,11 @@
    "addons/fc_vehicles/gunboat/model",
    "addons/fc_vehicles/gunboat/textures"
   ],
-  "title": "navy Boat v2",
-  "author": "PVE-visp (https://sketchfab.com/PVE-visp)",
+  "title": "CRRC (Combat-Rubber Raiding Craft)",
+  "author": "blarg (https://sketchfab.com/blarg1)",
   "licence": "CC-BY-4.0",
-  "url": "https://sketchfab.com/3d-models/navy-boat-v2-fe467c8f443d45d887d70937c7a63c20",
-  "changes": "Rescaled and split; flag, maker names and hull number removed; new pedestal carrying the machine gun of the Humvee model by 8sianDude (https://sketchfab.com/haoliu95, CC-BY-4.0); texture tiers"
+  "url": "https://sketchfab.com/3d-models/crrc-combat-rubber-raiding-craft-04f24d42e8ad4446aac46af980568e85",
+  "changes": "Rescaled; life ring removed; motor split out and a tiller added; new colour sheet for the coated fabric; new pedestal carrying the machine gun of the Humvee model by 8sianDude (https://sketchfab.com/haoliu95, CC-BY-4.0); texture tiers"
  },
  {
   "paths": [

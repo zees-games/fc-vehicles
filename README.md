@@ -1,4 +1,4 @@
-Five drivable vehicles for [Fatal Contact](https://github.com/zees-games/game-fatal-contact) (FC): a tank, a Humvee, a military jet, a gunboat and a motorcycle, with models, textures, sounds and definitions for [GameSpice Vehicle](https://github.com/gamespice-platform/vehicle).
+Five drivable vehicles for [Fatal Contact](https://github.com/zees-games/game-fatal-contact) (FC): a tank, a utility truck, a military jet, a gunboat and a motorcycle, with models, textures, sounds and definitions for [GameSpice Vehicle](https://github.com/gamespice-platform/vehicle).
 
 > **Work in progress.** Every vehicle loads and passes the content check. Model detail and handling have not been judged in a real match yet, and the pack is not published.
 
@@ -7,7 +7,7 @@ Five drivable vehicles for [Fatal Contact](https://github.com/zees-games/game-fa
 | Vehicle | Seats | Weapons |
 | --- | --- | --- |
 | Tank | driver, gunner | cannon, turret machine gun |
-| Humvee | driver, front passenger, two rear, gunner | roof machine gun |
+| Utility truck | driver, front passenger, two rear, gunner | roof machine gun |
 | Jet | pilot | cannon, missiles |
 | Gunboat | driver, gunner, two passengers | deck machine gun |
 | Motorcycle | rider, pillion | none |
