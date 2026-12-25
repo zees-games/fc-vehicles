@@ -1,6 +1,8 @@
 .godot/
 .import/
 *.import
+# Import settings ship with the models: without them a fresh mirror has no loader for the glTF.
+!/addons/fc_vehicles/**/*.import
 *.uid
 __pycache__/
 

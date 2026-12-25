@@ -13,8 +13,8 @@
    "enabled": true,
    "tuning": {
     "mass": 20000,
-    "engine_force": 100000,
-    "top_speed": 16,
+    "engine_force": 180000,
+    "top_speed": 14,
     "reverse_fraction": 0.45,
     "brake_force": 90000,
     "suspension_travel": 0.3,
@@ -68,6 +68,7 @@
      "clearance": 0.45,
      "height": 1.8,
      "meta": {
+      "optic": true,
       "cameras": {
        "third": {
         "distance": 11.0,
@@ -204,6 +205,7 @@
      "ultra": "res://addons/fc_vehicles/tank/textures/ultra"
     },
     "chassis": {
+      "grip_across": 0.4,
      "road_wheels": 6,
      "turn_rate_deg": 40
     },
@@ -1186,9 +1188,9 @@
    "enabled": true,
    "tuning": {
     "mass": 9000,
-    "engine_force": 70000,
+    "engine_force": 100000,
     "top_speed": 200,
-    "brake_force": 40000,
+    "brake_force": 55000,
     "suspension_travel": 0.4,
     "suspension_stiffness": 45,
     "damping_compression": 0.7,
@@ -1244,6 +1246,7 @@
     }
    ],
    "meta": {
+    "chassis": {"stall_speed": 45, "corner_speed": 90},
     "mounts": [
      {
       "id": "cannon",
@@ -1767,7 +1770,7 @@
    "enabled": true,
    "tuning": {
     "mass": 260,
-    "engine_force": 3200,
+    "engine_force": 2400,
     "top_speed": 38,
     "reverse_fraction": 0.1,
     "brake_force": 3000,
@@ -1815,6 +1818,9 @@
      "clearance": 0.45,
      "height": 1.8,
      "meta": {
+      "chassis": {
+       "wheelie_deg": 8
+      },
       "cameras": {
        "third": {
         "distance": 4.5,
