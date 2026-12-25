@@ -38,6 +38,15 @@ Everything a vehicle is comes from the catalogue JSON. Extensions beyond gs-vehi
 - def `meta.textures`: tier folders `low, medium, high, very_high, ultra`, chosen by the player's quality setting
 - chassis: `chassis_script_path` under `res://addons/gs_vehicle/runtime/`
 
+## Animation clips
+A scene may carry an `AnimationPlayer` named `Anim` under its root. The pack only authors the clips; the gs-vehicle runtime decides when to play them.
+
+| Vehicle | Clip | Play when |
+| --- | --- | --- |
+| `jet` | `gear_up` / `gear_down` | after take-off / before touchdown |
+| `jet` | `canopy_open` / `canopy_close` | the pilot leaves / boards |
+| `motorcycle` | `stand_up` / `stand_down` | the rider boards / leaves |
+
 ## Spawn pad (map data, edited in the map editor)
 `{id, vehicle, pos:[x,y,z], yaw, team:""|"<team>", respawn_sec:30, abandon_sec:60, enabled:true}`
 `team` empty means any. A pad respawns its vehicle `respawn_sec` after destruction, and returns an empty one after `abandon_sec` away from the pad.

@@ -667,7 +667,7 @@
     "audio": {
      "engine_idle": "res://addons/fc_vehicles/sounds/jet_idle.ogg",
      "engine_load": "res://addons/fc_vehicles/sounds/jet_load.ogg",
-     "cannon": "res://addons/fc_vehicles/sounds/mg.ogg",
+     "cannon": "res://addons/fc_vehicles/sounds/jet_cannon.ogg",
      "missile": "res://addons/fc_vehicles/sounds/missile.ogg",
      "explosion": "res://addons/fc_vehicles/sounds/explosion.ogg",
      "top_speed_mps": 200

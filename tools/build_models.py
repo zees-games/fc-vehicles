@@ -550,11 +550,16 @@ def jet_gear(frame, lift):
         """A thin door hanging from the belly, hinges at the top."""
         z = belly(x, y)
         turn = Matrix.Rotation(lean, 3, "Y")
+        hinge = (x, y, z + 0.03)
         items = [box("o", Vector((x, y, z + 0.03)) + turn @ Vector((0, 0, -drop / 2)), (0.022, length, drop), panel, turn, 0.006)]
         for s in (-0.32, 0.0, 0.32):
             items.append(box("r", Vector((x, y + s * length, z + 0.03)) + turn @ Vector((-math.copysign(0.018, x), 0, -drop / 2)),
                              (0.02, 0.03, drop * 0.86), paint, turn))
-        return items
+        return hinge, items
+
+    def hang(name, spec):
+        """A door of its own, turning about its hinge line (the gear animations)."""
+        finish(name, spec[0], spec[1])
 
     def finish(name, at, items):
         o = join(name, items)
@@ -565,8 +570,9 @@ def jet_gear(frame, lift):
     items, top = leg(0.0, y, r, 0.05, -1)
     items += wheel(-0.15, y, r, 0.15, -1) + wheel(0.15, y, r, 0.15, 1)
     items.append(cylinder("a", (-0.2, y, r), (0.2, y, r), 0.035, steel, 16))
-    items += door(-0.3, y, 0.95, 0.42, 0.12) + door(0.3, y, 0.95, 0.42, -0.12)
     finish("GearNose", (0, y, top), items)
+    hang("GearNoseDoorLeft", door(-0.3, y, 0.95, 0.42, 0.12))
+    hang("GearNoseDoorRight", door(0.3, y, 0.95, 0.42, -0.12))
     y, r = -1.7, 0.42
     for name, side in (("GearLeft", -1), ("GearRight", 1)):
         x = side * 1.55
@@ -577,8 +583,8 @@ def jet_gear(frame, lift):
         # Side brace towards the centre line.
         up = side * 0.8
         items.append(cylinder("s", (inner, y, r + 0.62), (up, y, belly(up, y) + 0.08), 0.034, paint, 16))
-        items += door(x + side * 0.27, y, 1.0, 0.5, -side * 0.15)
         finish(name, (inner, y, top), items)
+        hang(name.replace("Gear", "GearDoor"), door(x + side * 0.27, y, 1.0, 0.5, -side * 0.15))
 
 
 def jet():
@@ -586,7 +592,9 @@ def jet():
     size = recentre(objs)
 
     def rule(o, c, lo, hi):
-        if o.name.startswith("Object_32"):
+        # The bubble itself is the tinted "side_color" glass; Object_32 is the sill under it.
+        if o.name.startswith("Object_32") or any(
+                m.material and m.material.name == "side_color" for m in o.material_slots):
             return "Canopy"
         if o.name.startswith(("Object_21", "Object_22")):
             return "Nozzle" + ("L" if c.x < 0 else "R")

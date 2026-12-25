@@ -1,6 +1,6 @@
 extends Node
 ## Headless check of the pack: every definition's scene loads, every path the catalogue
-## names resolves to a node, every model texture exists in every tier, and, when
+## names resolves to a node, the animation clips resolve, every model texture exists in every tier, and, when
 ## gs-vehicle is linked, its catalogue accepts the file. Exits 1 on any failure.
 
 const PROVIDER := preload("res://addons/fc_vehicles/vehicle_provider.gd")
@@ -54,6 +54,7 @@ func _vehicle(row: Dictionary) -> void:
 	for key: String in (meta["audio"] as Dictionary):
 		if meta["audio"][key] is String:
 			_expect(load(meta["audio"][key]) is AudioStream, "%s: sound %s loads" % [id, key])
+	_clips(root, id)
 	var textures: int = _textures(root, meta["textures"], id)
 	_expect(textures > 0, id + ": model has textures")
 	if ResourceLoader.exists(DEF_SCRIPT):
@@ -100,6 +101,29 @@ func _gear(root: Node, first: CollisionShape3D) -> void:
 		var off: Vector2 = Vector2(low.x, low.z) - (rays[part] as Vector2)
 		_expect(absf(off.x) < 0.3 and absf(off.y) < 0.15, "jet: %s is %s from its ray" % [part, off])
 		_expect(absf(low.y + half.y + 0.2) < 0.05, "jet: %s reaches the ground, %.2f" % [part, low.y])
+
+
+## The clips the runtime plays: they exist and every track finds its node.
+func _clips(root: Node, id: String) -> void:
+	var wanted: Dictionary = {"jet": ["gear_up", "gear_down", "canopy_open", "canopy_close"],
+			"motorcycle": ["stand_up", "stand_down"]}
+	var names: Array = wanted.get(id, [])
+	if names.is_empty():
+		return
+	var player: AnimationPlayer = root.get_node_or_null(^"Anim") as AnimationPlayer
+	_expect(player != null, id + ": has Anim")
+	if player == null:
+		return
+	for clip: String in names:
+		_expect(player.has_animation(clip), "%s: clip %s" % [id, clip])
+		if not player.has_animation(clip):
+			continue
+		var animation: Animation = player.get_animation(clip)
+		_expect(animation.get_track_count() > 0, "%s: clip %s has tracks" % [id, clip])
+		for track: int in animation.get_track_count():
+			var path: NodePath = animation.track_get_path(track)
+			var node: Node = root.get_node_or_null(NodePath(path.get_concatenated_names()))
+			_expect(node is Node3D, "%s: %s finds %s" % [id, clip, path])
 
 
 ## Counts the model's textured slots and checks each file in every tier.

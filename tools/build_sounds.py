@@ -15,7 +15,7 @@ RATE = 44100
 # name: (freesound id, kind, seconds)
 SOURCES = {
     "tank_idle": (572294, "loop", 8.0),
-    "tank_load": (405086, "loudloop", 6.0),
+    "tank_load": (405086, "loop", 6.0),
     "tank_tracks": (329800, "loop", 7.0),
     "jet_idle": (333104, "loop", 8.0),
     "jet_load": (104883, "loop", 8.0),
@@ -27,6 +27,7 @@ SOURCES = {
     "bike_load": (724077, "loudloop", 6.0),
     "cannon": (239135, "shot", 3.0),
     "mg": (165394, "shot", 0.28),
+    "jet_cannon": (854186, "shot", 0.28),
     "horn": (637923, "shot", 1.6),
     "explosion": (592000, "shot", 6.0),
     "missile": (854476, "shot", 4.0),

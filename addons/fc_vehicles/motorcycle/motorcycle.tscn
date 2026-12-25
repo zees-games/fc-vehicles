@@ -1,9 +1,47 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="PackedScene" path="res://addons/fc_vehicles/motorcycle/model/motorcycle.gltf" id="model"]
 
 [sub_resource type="BoxShape3D" id="box0"]
 size = Vector3(0.4, 0.7, 1.65)
+
+[sub_resource type="Animation" id="stand_up"]
+resource_name = "stand_up"
+length = 0.35
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/Lean/Kickstand:rotation:x")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.35),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [1.35, 0]
+}
+
+[sub_resource type="Animation" id="stand_down"]
+resource_name = "stand_down"
+length = 0.35
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Model/Lean/Kickstand:rotation:x")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.35),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0, 1.35]
+}
+
+[sub_resource type="AnimationLibrary" id="clips"]
+_data = {
+&"stand_up": SubResource("stand_up"),
+&"stand_down": SubResource("stand_down")
+}
 
 [node name="Motorcycle" type="RigidBody3D"]
 mass = 260.0
@@ -14,6 +52,11 @@ shape = SubResource("box0")
 
 [node name="Model" parent="." instance=ExtResource("model")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.45, 0)
+
+[node name="Anim" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("clips")
+}
 
 [node name="Seats" type="Node3D" parent="."]
 
