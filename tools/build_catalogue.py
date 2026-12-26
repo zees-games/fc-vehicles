@@ -111,8 +111,8 @@ def tank_anim():
             parts.append(part("Model/Wheel%s%d" % (side, i), move(sus, 1, Y), turn(track, -1 / 0.4, X)))
         for wheel in ("Sprocket", "Idler"):
             parts.append(part("Model/%s%s" % (wheel, side), turn(track, -1 / 0.42, X)))
-    parts.append(part("Model/Turret/Gun/GunBarrel", move("recoil0", 0.35, Z)))
-    parts.append(part("Model/Turret/MGYaw/MGPitch/MGGun", move("recoil1", 0.05, Z)))
+    parts.append(part("Model/Turret/Gun/GunBarrel", move("recoil0", 0.8, Z)))
+    parts.append(part("Model/Turret/MGYaw/MGPitch/MGGun", move("recoil1", 0.16, Z)))
     tracks = [{"path": "Model/Track%s" % side, "source": "dist_%s" % side.lower(), "gain": TRACK_UV, "axis": TRACK_AXIS}
               for side in "LR"]
     return {"half_track": 1.3, "wheelbase": 4.5, "parts": parts, "rays": rays, "tracks": tracks,
@@ -128,7 +128,7 @@ def humvee_anim():
             ops.append(turn("free_steer", 1, Y))
         ops.append(turn("free_" + key[1].lower(), -1 / 0.461, X))
         parts.append(part("Wheel%s/Visual" % key, *ops))
-    parts.append(part("Model/MGYaw/MGPitch/MGGun", move("recoil0", 0.06, Z)))
+    parts.append(part("Model/MGYaw/MGPitch/MGGun", move("recoil0", 0.16, Z)))
     return {"half_track": 0.91, "wheelbase": 3.35, "max_steer_deg": 32, "parts": parts, "rays": rays, "guns": ["mg"],
             "clips": {"player": "Anim", "doors": {seat: "door_" + door.lower() for seat, door in HUMVEE_DOORS}}}
 
@@ -171,7 +171,7 @@ def gunboat_anim():
     return {"wheelbase": 4.0, "guns": ["mg"], "wake": {"path": "Model/Wake", "width": 2.2, "height": 0.12}, "parts": [
         part("Model/Outboard", turn("steer", -1.2, Y)), part("Model/Helm", turn("steer", 4.0, Z)),
         part("Model/Outboard/Prop", turn("dist_l", 4.0, Z)),
-        part("Model/MGYaw/MGPitch/MGGun", move("recoil0", 0.05, Z))]}
+        part("Model/MGYaw/MGPitch/MGGun", move("recoil0", 0.16, Z))]}
 
 
 def motorcycle_anim():
