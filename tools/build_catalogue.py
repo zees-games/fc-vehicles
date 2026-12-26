@@ -257,7 +257,7 @@ def humvee():
     mounts = [mount("mg", "gunner", "Model/MGYaw", "Model/MGYaw/MGPitch", "Model/MGYaw/MGPitch/MGMuzzle",
                     180, -10, 45, 120, "mg", 22, 0.0, 550, 750, 200, 5.0)]
     s.animations(humvee_clips())
-    tuning = {"mass": 2600, "engine_force": 6500, "top_speed": 30, "brake_force": 14000, "handbrake_force": 16000,
+    tuning = {"mass": 2600, "engine_force": 14000, "top_speed": 30, "brake_force": 14000, "handbrake_force": 16000,
               "steering_limit_deg": 32, "suspension_travel": 0.3, "suspension_stiffness": 40, "friction_slip": 3.0,
               "centre_of_mass_drop": 0.5, "max_exit_speed": 6}
     audio = {"engine_idle": "diesel_idle.ogg", "engine_load": "diesel_load.ogg", "mg": "mg.ogg", "horn": "horn.ogg",
@@ -317,7 +317,7 @@ def jet():
         mount("missile_left", "pilot", "", "", "Model/MissileMuzzleL", 0, 0, 0, 0, "missile", 260, 7.0, 40, 220, 4, 12.0),
         mount("missile_right", "pilot", "", "", "Model/MissileMuzzleR", 0, 0, 0, 0, "missile", 260, 7.0, 40, 220, 4, 12.0),
     ]
-    tuning = {"mass": 9000, "engine_force": 70000, "top_speed": 200, "brake_force": 40000, "suspension_travel": 0.4,
+    tuning = {"mass": 9000, "engine_force": 160000, "top_speed": 200, "brake_force": 85000, "suspension_travel": 0.4,
               "suspension_stiffness": 45, "damping_compression": 0.7, "damping_relaxation": 0.85, "linear_damp": 0.0,
               "max_exit_speed": 4, "allow_exit_when_inverted": True}
     s.animations(jet_clips())
@@ -325,7 +325,7 @@ def jet():
              "explosion": "explosion.ogg"}
     audio.update({"start": "jet_start.ogg", "stop": "jet_stop.ogg", "afterburner": "afterburner.ogg", "flyby": "flyby.ogg", "reload_cannon": "reload_cannon.ogg", "tyres_road": "tyres_road.ogg", "enter": "hatch.ogg", "exit": "hatch.ogg", "damage": "damage.ogg", "explosion": "explosion.ogg"})
     return build("jet", "Strike jet", "air", "jet", s, seats, mounts, {"distance": 22.0, "height": 5.5}, audio,
-                 tuning, {"anim": jet_anim()}, 500, 45)
+                 tuning, {"anim": jet_anim(), "chassis": {"stall_speed": 35, "corner_speed": 70}}, 500, 45)
 
 
 def gunboat():
