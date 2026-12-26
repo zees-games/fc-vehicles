@@ -218,7 +218,7 @@ def tank():
     mg_yaw = (-0.72, 2.8, -1.18)
     exits = [(-2.6, -1.5), (2.6, -1.5), (-2.6, 1.5), (2.6, 1.5), (0, 5.2)]
     seats = [
-        ("driver", "Driver", True, True, "Seats", (0, 1.0, -2.8), "Model/Turret/Gun", (0.55, 0.55, -0.4), exits),
+        ("driver", "Driver", True, True, "Seats", (0, 1.0, -2.8), "Model/Turret/Gun", (0.35, 0.5, -1.0), exits),
         ("gunner", "Machine gunner", False, True, "Model/Turret/MGYaw", (0, -0.7, 0.55),
          "Model/Turret/MGYaw/MGPitch", (0, 0.28, 0.5), exits),
     ]
@@ -228,14 +228,17 @@ def tank():
         mount("mg", "gunner", "Model/Turret/MGYaw", "Model/Turret/MGYaw/MGPitch", "Model/Turret/MGYaw/MGPitch/MGMuzzle",
               180, -10, 45, 140, "mg", 14, 0.0, 600, 700, 200, 5.0),
     ]
-    tuning = {"mass": 20000, "engine_force": 100000, "top_speed": 16, "reverse_fraction": 0.45, "brake_force": 90000,
+    tuning = {"mass": 20000, "engine_force": 260000, "top_speed": 14, "reverse_fraction": 0.45, "brake_force": 135000,
               "suspension_travel": 0.3, "suspension_stiffness": 50, "damping_compression": 0.6, "damping_relaxation": 0.8,
               "linear_damp": 0.05, "max_exit_speed": 4}
     audio = {"engine_idle": "tank_idle.ogg", "engine_load": "tank_load.ogg", "tracks": "tank_tracks.ogg",
              "cannon": "cannon.ogg", "mg": "mg.ogg", "horn": "horn.ogg", "explosion": "explosion.ogg"}
     audio.update({"start": "tank_start.ogg", "stop": "tank_stop.ogg", "reload_cannon": "reload_cannon.ogg", "reload_mg": "reload_mg.ogg", "enter": "hatch.ogg", "exit": "hatch.ogg", "damage": "damage.ogg", "explosion": "explosion.ogg"})
-    return build("tank", "Battle tank", "land", "tracked", s, seats, mounts, {"distance": 11.0, "height": 4.2}, audio,
-                 tuning, {"chassis": {"road_wheels": 6, "turn_rate_deg": 40}, "anim": tank_anim()}, 1500, 40)
+    entry = build("tank", "Battle tank", "land", "tracked", s, seats, mounts, {"distance": 11.0, "height": 4.2}, audio,
+                 tuning, {"chassis": {"grip_across": 0.4, "grip_along": 1.4, "road_wheels": 6, "turn_rate_deg": 40}, "anim": tank_anim()},
+                 1500, 40)
+    entry["seats"][0]["meta"]["optic"] = True  # the driver aims through the gun sight
+    return entry
 
 
 def humvee():
@@ -362,7 +365,7 @@ def motorcycle():
     # The mesh rests folded along the frame; +x swings its foot down to the ground.
     down = [("Model/Lean/Kickstand:rotation:x", [0, 0.35], [0, 1.35])]
     s.animations({"stand_up": backwards(down), "stand_down": down})
-    tuning = {"mass": 260, "engine_force": 3200, "top_speed": 38, "reverse_fraction": 0.1, "brake_force": 3000,
+    tuning = {"mass": 260, "engine_force": 2400, "top_speed": 38, "reverse_fraction": 0.1, "brake_force": 3000,
               "steering_limit_deg": 34, "suspension_travel": 0.2, "suspension_stiffness": 45, "max_exit_speed": 8}
     audio = {"engine_idle": "bike_idle.ogg", "engine_load": "bike_load.ogg", "horn": "horn.ogg",
              "explosion": "explosion.ogg"}
