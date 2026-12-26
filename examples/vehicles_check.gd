@@ -49,6 +49,9 @@ func _vehicle(row: Dictionary) -> void:
 			if mount[key] != "":
 				_path(root, mount[key], id)
 		_barrel(root, mount, id)
+		if mount["seat"] == "gunner":
+			var grips: Array = mount.get("grips", [])
+			_expect(grips.size() == 3 and float(grips[0]) > 0.0, "%s: %s says where its gunner's hands go" % [id, mount["id"]])
 	if id == "jet" and first != null:
 		_gear(root, first)
 	for key: String in (meta["audio"] as Dictionary):

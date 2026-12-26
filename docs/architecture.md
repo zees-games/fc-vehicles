@@ -32,7 +32,7 @@ A content folder `addons/fc_vehicles/` holds `vehicle_provider.gd` (a game finds
 - `static func credits() -> Array`
 
 Everything a vehicle is comes from the catalogue JSON. Extensions beyond gs-vehicle's existing keys go under the def's `meta` and each seat's `meta`:
-- def `meta.mounts`: `[{id, seat, yaw_path, pitch_path, muzzle_path, yaw_limit_deg, pitch_min_deg, pitch_max_deg, traverse_deg_s, weapon:{kind:"cannon"|"mg"|"missile", damage, splash_m, rof_rpm, speed_mps, magazine, reload_s}}]`
+- def `meta.mounts`: `[{id, seat, yaw_path, pitch_path, muzzle_path, yaw_limit_deg, pitch_min_deg, pitch_max_deg, traverse_deg_s, weapon:{kind:"cannon"|"mg"|"missile", damage, splash_m, rof_rpm, speed_mps, magazine, reload_s}}]`; a gunner's mount also has `grips`: `[half width, up, back]` of its two hand grips from the pitch node
 - def `meta.cameras`: `{third:{distance, height}, first:{path}}`; a seat may override
 - def `meta.audio`: `{engine_idle, engine_load, horn, ...}` resource paths
 - def `meta.textures`: tier folders `low, medium, high, very_high, ultra`, chosen by the player's quality setting

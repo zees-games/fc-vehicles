@@ -212,11 +212,15 @@ def build(vid, name, category, chassis, scene, seats, mounts, third, audio, tuni
             "seats": rows, "meta": meta}
 
 
-def mount(mid, seat, yaw, pitch, muzzle, yaw_limit, lo, hi, traverse, kind, damage, splash, rof, speed, mag, reload):
-    return {"id": mid, "seat": seat, "yaw_path": yaw, "pitch_path": pitch, "muzzle_path": muzzle,
+def mount(mid, seat, yaw, pitch, muzzle, yaw_limit, lo, hi, traverse, kind, damage, splash, rof, speed, mag, reload, grips=None):
+    """`grips` is (half width, up, back) of the two hand grips from the pitch node; the game puts the gunner's hands there."""
+    row = {"id": mid, "seat": seat, "yaw_path": yaw, "pitch_path": pitch, "muzzle_path": muzzle,
             "yaw_limit_deg": yaw_limit, "pitch_min_deg": lo, "pitch_max_deg": hi, "traverse_deg_s": traverse,
             "weapon": {"kind": kind, "damage": damage, "splash_m": splash, "rof_rpm": rof, "speed_mps": speed,
                        "magazine": mag, "reload_s": reload}}
+    if grips:
+        row["grips"] = list(grips)
+    return row
 
 
 def tank():
@@ -230,14 +234,14 @@ def tank():
     exits = [(-2.6, -1.5), (2.6, -1.5), (-2.6, 1.5), (2.6, 1.5), (0, 5.2)]
     seats = [
         ("driver", "Driver", True, True, "Seats", (0, 1.0, -2.8), "Model/Turret/Gun", (0.35, 0.5, -1.0), exits),
-        ("gunner", "Machine gunner", False, True, "Model/Turret/MGYaw", (0, -0.7, 0.55),
+        ("gunner", "Machine gunner", False, True, "Model/Turret/MGYaw", (0, -0.87, 0.7),
          "Model/Turret/MGYaw/MGPitch", (0, 0.28, 0.5), exits),
     ]
     mounts = [
         mount("cannon", "driver", "Model/Turret", "Model/Turret/Gun", "Model/Turret/Gun/Muzzle",
               180, -8, 20, 35, "cannon", 320, 5.0, 12, 250, 40, 5.0),
         mount("mg", "gunner", "Model/Turret/MGYaw", "Model/Turret/MGYaw/MGPitch", "Model/Turret/MGYaw/MGPitch/MGMuzzle",
-              180, -10, 45, 140, "mg", 14, 0.0, 600, 700, 200, 5.0),
+              180, -10, 45, 140, "mg", 14, 0.0, 600, 700, 200, 5.0, (0.07, 0.0, 0.5)),
     ]
     tuning = {"mass": 20000, "engine_force": 260000, "top_speed": 14, "reverse_fraction": 0.45, "brake_force": 135000,
               "suspension_travel": 0.3, "suspension_stiffness": 50, "damping_compression": 0.6, "damping_relaxation": 0.8,
@@ -266,10 +270,10 @@ def humvee():
     for sid, label, x, z, ex in (("front_passenger", "Front passenger", 0.55, -0.2, right),
                                  ("rear_left", "Rear left", -0.55, 0.85, left), ("rear_right", "Rear right", 0.55, 0.85, right)):
         seats.append((sid, label, False, False, "Seats", (x, 0.8, z), "Seats", (x, 1.56, z - 0.15), ex))
-    seats.append(("gunner", "Roof gunner", False, True, "Model/MGYaw", (0, -0.85, 0.55),
+    seats.append(("gunner", "Roof gunner", False, True, "Model/MGYaw", (0, -0.92, 0.2),
                   "Model/MGYaw/MGPitch", (0, 0.28, 0.55), [(2.0, 0.5), (-2.0, 0.5), (0, 3.2)]))
     mounts = [mount("mg", "gunner", "Model/MGYaw", "Model/MGYaw/MGPitch", "Model/MGYaw/MGPitch/MGMuzzle",
-                    180, -10, 45, 120, "mg", 22, 0.0, 550, 750, 200, 5.0)]
+                    180, -10, 45, 120, "mg", 22, 0.0, 550, 750, 200, 5.0, (0.055, 0.0, -0.08))]
     s.animations(humvee_clips())
     tuning = {"mass": 2600, "engine_force": 14000, "top_speed": 30, "brake_force": 14000, "handbrake_force": 16000,
               "steering_limit_deg": 32, "suspension_travel": 0.3, "suspension_stiffness": 40, "friction_slip": 3.0,
@@ -358,10 +362,10 @@ def heli():
     exits = [(-3.0, -2.5), (3.0, -2.5), (-3.0, 1.5), (3.0, 1.5)]
     seats = [
         ("pilot", "Pilot", True, False, "Seats", (0.572, 1.3, -2.53), "Seats", (0.57, 2.05, -2.5), exits),
-        ("gunner", "Door gunner", False, True, "Seats", (-0.72, 1.295, -0.22), "Seats", (-0.55, 2.02, -0.22), exits),
+        ("gunner", "Door gunner", False, True, "Seats", (-0.92, 1.295, -0.22), "Seats", (-0.55, 2.02, -0.22), exits),
     ]
     door_gun = mount("mg", "gunner", "Model/GunYaw", "Model/GunYaw/GunPitch", "Model/GunYaw/GunPitch/GunMuzzle",
-                     60, -55, 15, 120, "mg", 14, 0.0, 900, 700, 200, 6.0)
+                     60, -55, 15, 120, "mg", 14, 0.0, 900, 700, 200, 6.0, (0.1, -0.01, 0.21))
     door_gun["yaw_center_deg"] = 90
     tuning = {"mass": 4000, "engine_force": 60000, "top_speed": 70, "brake_force": 30000, "suspension_travel": 0.25,
               "suspension_stiffness": 45, "damping_compression": 0.7, "damping_relaxation": 0.85, "linear_damp": 0.0,
@@ -383,12 +387,12 @@ def gunboat():
     exits = [(-1.8, 0.8), (1.8, 0.8), (-1.8, -1.2), (1.8, -1.2), (0, 3.4)]
     seats = [
         ("driver", "Driver", True, False, "Seats", (0.45, 0.65, 1.45), "Seats", (0.45, 1.6, 1.4), exits),
-        ("gunner", "Gunner", False, True, "Model/MGYaw", (0, -0.55, 0.6), "Model/MGYaw/MGPitch", (0, 0.28, 0.55), exits),
+        ("gunner", "Gunner", False, True, "Model/MGYaw", (0, -0.97, 0.55), "Model/MGYaw/MGPitch", (0, 0.28, 0.55), exits),
         ("passenger_left", "Left passenger", False, False, "Seats", (-0.62, 0.65, 0.5), "Seats", (-0.62, 1.45, 0.4), exits),
         ("passenger_right", "Right passenger", False, False, "Seats", (0.62, 0.65, 0.5), "Seats", (0.62, 1.45, 0.4), exits),
     ]
     mounts = [mount("mg", "gunner", "Model/MGYaw", "Model/MGYaw/MGPitch", "Model/MGYaw/MGPitch/MGMuzzle",
-                    150, -10, 45, 120, "mg", 22, 0.0, 550, 750, 200, 5.0)]
+                    150, -10, 45, 120, "mg", 22, 0.0, 550, 750, 200, 5.0, (0.055, 0.0, 0.23))]
     tuning = {"mass": 2500, "engine_force": 14000, "top_speed": 18, "reverse_fraction": 0.3, "brake_force": 9000,
               "linear_damp": 0.1, "max_exit_speed": 6}
     audio = {"engine_idle": "boat_idle.ogg", "engine_load": "boat_load.ogg", "mg": "mg.ogg", "horn": "horn.ogg",
