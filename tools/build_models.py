@@ -8,12 +8,13 @@ from mathutils import Vector, Matrix
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT, TMP = ARGS[0], ARGS[1], ARGS[2]
-IDS = ARGS[3:] or ["tank", "humvee", "jet", "gunboat", "motorcycle"]
+IDS = ARGS[3:] or ["tank", "humvee", "jet", "gunboat", "motorcycle", "heli"]
 
 
 def load(vid, yaw, scale):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(SRC, vid, "x", "scene.gltf"))
+    path = os.path.join(SRC, vid, "x", "scene.gltf")
+    bpy.ops.import_scene.gltf(filepath=path if os.path.exists(path) else os.path.join(SRC, vid, "x", "model.glb"))
     objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     turn = Matrix.Scale(scale, 4) @ Matrix.Rotation(math.radians(yaw), 4, "Z")
     for o in objs:
@@ -1236,6 +1237,144 @@ def motorcycle():
     report("motorcycle", size, {"wheel_front": round(front.y, 3), "wheel_rear": round(rear.y, 3)})
 
 
+# --- helicopter -------------------------------------------------------------------------
+HELI_SCALE = 1.1
+# Source x (nose towards -x) that lands on the origin: just behind the rotor mast.
+HELI_AFT = -4.3
+
+
+def heli_at(x, y, z):
+    """A point of the source model (x aft, y right, z up) in the built one (x right, y forward)."""
+    return Vector((HELI_SCALE * y, -HELI_SCALE * (x - HELI_AFT), HELI_SCALE * (z + 2.0)))
+
+
+def heli_doorways(parts):
+    """Cuts a doorway in each side of the cabin and slides what was there back, as open doors."""
+    front, rear = heli_at(-5.6, 0, 0).y, heli_at(-3.8, 0, 0).y
+    low, high = heli_at(0, 0, -1.45).z, heli_at(0, 0, 0.05).z
+    planes = [((0, front, 0), (0, 1, 0)), ((0, rear, 0), (0, 1, 0)), ((0, 0, low), (0, 0, 1)), ((0, 0, high), (0, 0, 1))]
+    for side, s in (("L", -1.0), ("R", 1.0)):
+        doors = []
+        for key in ("Body", "Glass"):
+            def near(c, s=s):
+                return c.x * s > 0.95 and rear - 0.3 < c.y < front + 0.3 and low - 0.3 < c.z < high + 0.3
+            doors.append(cut(parts[key], "Door%s%s" % (side, key), planes,
+                             lambda c, s=s: c.x * s > 0.95 and rear < c.y < front and low < c.z < high, near))
+        door = join("Door" + side, [d for d in doors if d.data.polygons])
+        door.data.transform(Matrix.Translation((0.08 * s, -(front - rear) * 0.92, 0)))
+        parts["Door" + side] = door
+
+
+def heli_gun(mount, pivot_at, gun_height):
+    """A six barrel door gun on a post. The yaw node rests with the barrels forward."""
+    steel = material("gun_steel", (0.09, 0.092, 0.095, 1), 0.85, 0.4)
+    dark = material("gun_black", (0.022, 0.023, 0.025, 1), 0.5, 0.55)
+    olive = material("olive_paint", (0.07, 0.085, 0.045, 1), 0.15, 0.62)
+    x, y, floor = pivot_at.x, pivot_at.y, pivot_at.z
+    post = [cylinder("PostTube", (x, y, floor), (x, y, gun_height - 0.12), 0.035, steel),
+            cylinder("PostFoot", (x, y, floor), (x, y, floor + 0.03), 0.12, steel)]
+    join("GunPost", post)
+    yaw = empty("GunYaw", (x, y, gun_height - 0.09))
+    pitch = empty("GunPitch", (x, y, gun_height), yaw)
+    cradle = join("GunCradle", [box("CradleBase", (x, y, gun_height - 0.1), (0.12, 0.16, 0.05), steel),
+                                box("CradleL", (x - 0.085, y, gun_height - 0.04), (0.02, 0.1, 0.14), steel),
+                                box("CradleR", (x + 0.085, y, gun_height - 0.04), (0.02, 0.1, 0.14), steel)])
+    attach(cradle, yaw)
+    body = [box("Receiver", (x, y + 0.04, gun_height), (0.14, 0.34, 0.15), dark, bevel=0.015),
+            cylinder("Motor", (x + 0.1, y - 0.02, gun_height + 0.02), (x + 0.1, y + 0.16, gun_height + 0.02), 0.045, dark),
+            cylinder("Hub", (x, y + 0.2, gun_height), (x, y + 0.27, gun_height), 0.07, steel)]
+    for i in range(6):
+        t = math.tau * i / 6
+        dx, dz = 0.042 * math.cos(t), 0.042 * math.sin(t)
+        body.append(cylinder("Barrel%d" % i, (x + dx, y + 0.27, gun_height + dz), (x + dx, y + 0.82, gun_height + dz),
+                             0.013, steel, 10))
+    for at in (0.48, 0.79):
+        body.append(cylinder("Clamp%d" % int(at * 100), (x, y + at, gun_height), (x, y + at + 0.035, gun_height), 0.062, dark))
+    for side in (-1, 1):  # spade grips
+        body.append(cylinder("Grip%d" % side, (x + side * 0.09, y - 0.2, gun_height - 0.09),
+                             (x + side * 0.09, y - 0.2, gun_height + 0.07), 0.018, dark, 10))
+        body.append(beam("Arm%d" % side, (x + side * 0.05, y - 0.12, gun_height),
+                         (x + side * 0.09, y - 0.2, gun_height - 0.01), 0.025, 0.025, steel))
+    body.append(box("AmmoCan", (x - 0.17, y + 0.02, gun_height - 0.13), (0.14, 0.24, 0.18), olive, bevel=0.012))
+    body.append(beam("Feed", (x - 0.17, y + 0.02, gun_height - 0.05), (x - 0.06, y + 0.02, gun_height + 0.04), 0.05, 0.1, steel))
+    gun = join("MGGun", body)
+    pivot(gun, (x, y, gun_height))
+    attach(gun, pitch)
+    empty("GunMuzzle", (x, y + 0.85, gun_height), pitch)
+    mount.extend([yaw, pitch])
+
+
+def heli():
+    objs = load("heli", -90.0, HELI_SCALE)
+    shift = Matrix.Translation(heli_at(0, 0, 0))
+    for o in objs:
+        o.data.transform(shift)
+    size = bounds(objs[0])
+    lo, hi = Vector((1e9,) * 3), Vector((-1e9,) * 3)
+    for o in objs:
+        a, b = bounds(o)
+        for k in range(3):
+            lo[k], hi[k] = min(lo[k], a[k]), max(hi[k], b[k])
+    size = hi - lo
+    skid_top = heli_at(0, 0, -1.55).z
+
+    def rule(o, c, lo, hi):
+        if o.name.startswith("Object_13"):
+            return "Rotor"
+        if o.name.startswith("Object_20"):
+            return "TailRotor"
+        if o.name.startswith(("Object_29", "Object_30")):
+            return "Glass"
+        d = hi - lo
+        if hi.z < skid_top and d.x < 0.6 and d.y > 1.0:
+            return "Skid" + ("L" if c.x < 0 else "R")
+        return "Body"
+    parts = split(objs, rule, by_island=True)
+    # Nothing of the source's paint is used: it carries a coast guard's colours and markings.
+    paint = material("olive_paint", (0.07, 0.085, 0.045, 1), 0.15, 0.62)
+    cabin = material("cabin_paint", (0.085, 0.092, 0.08, 1), 0.1, 0.75)
+    black = material("cockpit_black", (0.018, 0.019, 0.02, 1), 0.0, 0.7)
+    blade = material("rotor_paint", (0.02, 0.022, 0.022, 1), 0.3, 0.55)
+    glass = material("glass", (0.18, 0.24, 0.24, 0.22), 0.0, 0.08)
+    names = {m.name: black for m in bpy.data.materials if m.name.startswith("DefaultWhite_")}
+    for key in list(names):
+        if "texture" in key:
+            names[key] = paint
+        elif "interior" in key or "weight" in key or "vents" in key:
+            names[key] = cabin
+        elif "rotor" in key:
+            names[key] = blade
+    names.update({"DefaultWhite": paint, "transparent": glass, "transparent_tranp.png": glass,
+                  "beacon": material("beacon_red", (0.45, 0.02, 0.01, 1), 0.0, 0.3)})
+    rename(parts.values(), names)
+    decimate({k: v for k, v in parts.items() if k != "Glass"}, 0.65, floor=2000)
+    heli_doorways(parts)
+    # A cushion where the door gunner sits, ahead of the source's own bench.
+    seat = material("seat_cloth", (0.045, 0.055, 0.035, 1), 0.0, 0.9)
+    floor = heli_at(0, 0, -1.25).z
+    gunner = Vector((-0.72, heli_at(-4.5, 0, 0).y, floor + 0.47))
+    join("GunnerSeat", [box("Cushion", (gunner.x, gunner.y, gunner.z - 0.06), (0.46, 0.46, 0.1), seat, bevel=0.03),
+                        box("Stand", (gunner.x + 0.05, gunner.y, (floor + gunner.z - 0.1) / 2),
+                            (0.3, 0.36, gunner.z - 0.1 - floor), black)])
+    box_uv(list(parts.values()) + [o for o in bpy.context.scene.objects if o.type == "MESH" and o.name not in parts], set())
+    hub = {}
+    for name in ("Rotor", "TailRotor"):
+        a, b = bounds(parts[name])
+        hub[name] = (a + b) / 2
+    # A two blade rotor's box is centred on its mast.
+    pivot(parts["Rotor"], hub["Rotor"])
+    pivot(parts["TailRotor"], hub["TailRotor"])
+    for name in ("SkidL", "SkidR"):
+        a, b = bounds(parts[name])
+        pivot(parts[name], ((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2))
+    post = Vector((-1.36, gunner.y, floor))
+    mount = []
+    heli_gun(mount, post, floor + 0.83)
+    export("heli", "heli", [o for o in bpy.context.scene.objects if not o.parent])
+    report("heli", size, {"gunner_hips": [round(gunner.x, 3), round(gunner.z, 3), round(-gunner.y, 3)],
+                          "floor": round(floor, 3)})
+
+
 os.makedirs(TMP, exist_ok=True)
 for vid in IDS:
-    {"tank": tank, "humvee": humvee, "jet": jet, "gunboat": gunboat, "motorcycle": motorcycle}[vid]()
+    {"tank": tank, "humvee": humvee, "jet": jet, "gunboat": gunboat, "motorcycle": motorcycle, "heli": heli}[vid]()

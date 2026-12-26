@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fills the materials of the exported models and writes the five texture tiers.
 
-    python3 -I tools/build_textures.py <downloads> addons/fc_vehicles
+    python3 -I tools/build_textures.py <downloads> addons/fc_vehicles [ids]
 
 Every tier folder holds the same file names, so a client changes tier by swapping
 folders. Models reference "medium". Base models with textures keep them; flat-colour
@@ -302,8 +302,11 @@ def sources():
 
 def main():
     src = sources()
+    only = sys.argv[3:]
     for vdir in sorted(glob.glob(os.path.join(OUT, "*", "model"))):
         vid = os.path.basename(os.path.dirname(vdir))
+        if only and vid not in only:
+            continue
         for f in glob.glob(os.path.join(OUT, vid, "textures", "*", "*")):
             if f.endswith((".jpg", ".png")):
                 os.remove(f)

@@ -5,10 +5,10 @@ Anything another game could use goes in an addon, never in a game. A game holds 
 
 | Repo | Owns |
 | --- | --- |
-| gs-vehicle | chassis (tracked, wheeled, motorcycle, boat, jet), seats, turrets and mounts, vehicle cameras, crosshair HUD, spawn pads, bot crew, engine audio node, texture tiers, replication, provider registry |
+| gs-vehicle | chassis (tracked, wheeled, motorcycle, boat, jet, helicopter), seats, turrets and mounts, vehicle cameras, crosshair HUD, spawn pads, bot crew, engine audio node, texture tiers, replication, provider registry |
 | gs-sim (`rust/crates/gs-sim-vehicle`) | every per-tick and per-frame loop of the above; GDScript fallback must behave the same |
 | gs-game | map editor: place, move and edit vehicle pads |
-| fc-vehicles | the five definitions, scenes, models, textures, sounds, mounted weapon numbers, credits |
+| fc-vehicles | the six definitions, scenes, models, textures, sounds, mounted weapon numbers, credits |
 | game-fatal-contact | cvars, input rows, combat damage and kill feed, net bridge, bots' decisions to use vehicles |
 | game-playlot | registering provider vehicles into the spawn menu |
 
@@ -51,7 +51,7 @@ A scene may carry an `AnimationPlayer` named `Anim` under its root. The pack onl
 `{id, vehicle, pos:[x,y,z], yaw, team:""|"<team>", respawn_sec:30, abandon_sec:60, enabled:true}`
 `team` empty means any. A pad respawns its vehicle `respawn_sec` after destruction, and returns an empty one after `abandon_sec` away from the pad.
 
-## The five
+## The six
 | id | seats | notes |
 | --- | --- | --- |
 | `tank` | driver with cannon, MG gunner | tracked, pivot turn, third and first person |
@@ -59,6 +59,7 @@ A scene may carry an `AnimationPlayer` named `Anim` under its root. The pack onl
 | `jet` | pilot | arcade flight, cannon and missiles |
 | `gunboat` | driver, centre gunner, 2 passengers | water only; on land the driver stays seated and it does not move |
 | `motorcycle` | rider, pillion | leans; holding Ctrl lifts the front wheel, for jumps |
+| `heli` | pilot, door gunner | helicopter: collective, cyclic and pedals, hovers hands-off; both doorways are open, so the crew can be seen and shot |
 
 ## Assets
 Only CC0, CC BY or MIT (or a licence that plainly allows redistribution in a game). Each file gets a row in `CREDITS.md` and `licence.json` with its source URL and licence. No NC, ND or "editorial" assets, nothing ripped from a game.
