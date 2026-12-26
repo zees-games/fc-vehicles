@@ -68,7 +68,6 @@
      "clearance": 0.45,
      "height": 1.8,
      "meta": {
-      "optic": true,
       "cameras": {
        "third": {
         "distance": 11.0,
@@ -77,7 +76,8 @@
        "first": {
         "path": "Model/Turret/Gun/DriverEye"
        }
-      }
+      },
+      "optic": true
      }
     },
     {
@@ -202,7 +202,7 @@
      "enter": "res://addons/fc_vehicles/sounds/hatch.ogg",
      "exit": "res://addons/fc_vehicles/sounds/hatch.ogg",
      "damage": "res://addons/fc_vehicles/sounds/damage.ogg",
-     "top_speed_mps": 16
+     "top_speed_mps": 14
     },
     "textures": {
      "low": "res://addons/fc_vehicles/tank/textures/low",
@@ -212,7 +212,8 @@
      "ultra": "res://addons/fc_vehicles/tank/textures/ultra"
     },
     "chassis": {
-      "grip_across": 0.4, "grip_along": 1.4,
+     "grip_across": 0.4,
+     "grip_along": 1.4,
      "road_wheels": 6,
      "turn_rate_deg": 40
     },
@@ -1270,7 +1271,6 @@
     }
    ],
    "meta": {
-    "chassis": {"stall_speed": 35, "corner_speed": 70},
     "mounts": [
      {
       "id": "cannon",
@@ -1505,6 +1505,10 @@
        "canopy_close"
       ]
      }
+    },
+    "chassis": {
+     "stall_speed": 35,
+     "corner_speed": 70
     }
    }
   },
