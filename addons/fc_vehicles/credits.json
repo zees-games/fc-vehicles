@@ -416,5 +416,48 @@
   "licence": "CC0-1.0",
   "url": "https://freesound.org/people/Suhuy/sounds/715171/",
   "changes": "From the hq preview, by way of boat_idle: swept in pitch and volume into an engine start or stop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/heli/model",
+   "addons/fc_vehicles/heli/textures"
+  ],
+  "title": "Bell UH-1N Twin Huey",
+  "author": "helijah (https://sketchfab.com/helijah)",
+  "licence": "CC-BY-4.0",
+  "url": "https://sketchfab.com/3d-models/bell-uh-1n-twin-huey-90bf99ba20f948a9838623311bd83da3",
+  "changes": "Mesh only: every texture and marking of the source replaced by our own; rescaled, decimated, cabin doors slid open, rotors and skids split out; door gun, gun post and seat cushion added (own)"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/heli_rotor.ogg"
+  ],
+  "title": "UH-60 Black Hawk Helicopter Hover Loop 1",
+  "author": "qubodup",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/qubodup/sounds/854493/",
+  "changes": "From the hq preview: cut, mixed to mono, made into a seamless loop"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/heli_idle.ogg",
+   "addons/fc_vehicles/sounds/heli_load.ogg",
+   "addons/fc_vehicles/sounds/heli_start.ogg"
+  ],
+  "title": "TURB HELI SPINUP 01.wav",
+  "author": "LOVEBURD",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/LOVEBURD/sounds/329614/",
+  "changes": "From the hq preview: cut, mixed to mono; idle and load made into seamless loops"
+ },
+ {
+  "paths": [
+   "addons/fc_vehicles/sounds/heli_stop.ogg"
+  ],
+  "title": "TURB HELI SPINUP 01.wav",
+  "author": "LOVEBURD",
+  "licence": "CC0-1.0",
+  "url": "https://freesound.org/people/LOVEBURD/sounds/329614/",
+  "changes": "From the hq preview, by way of heli_idle: swept in pitch and volume into an engine stop"
  }
 ]

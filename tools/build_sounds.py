@@ -52,6 +52,10 @@ SOURCES = {
     "reload_mg": (881369, "shot", 6.0),
     "reload_cannon": (616492, "shot", 1.2, 0.0, 0.6),
     "damage": (332056, "shot", 1.0),
+    "heli_rotor": (854493, "loop", 2.2),
+    "heli_idle": (329614, "loop", 8.0, 55.0),
+    "heli_load": (329614, "loudloop", 8.0, 85.0),
+    "heli_start": (329614, "shot", 7.0, 14.0),
 }
 # name: (idle loop it is made from, seconds, pitch at the start, pitch at the end)
 SPOOLS = {
@@ -59,6 +63,7 @@ SPOOLS = {
     "jet_stop": ("jet_idle", 5.0, 1.0, 0.25),
     "tank_stop": ("tank_idle", 3.5, 1.0, 0.35),
     "boat_stop": ("boat_idle", 2.0, 1.0, 0.45),
+    "heli_stop": ("heli_idle", 6.0, 1.0, 0.25),
 }
 
 

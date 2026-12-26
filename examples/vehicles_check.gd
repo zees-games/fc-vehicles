@@ -16,7 +16,7 @@ func _ready() -> void:
 	var data: Variant = JSON.parse_string(file.get_as_text()) if file != null else null
 	_expect(data is Dictionary, "the catalogue is JSON")
 	var rows: Array = (data as Dictionary).get("vehicles", []) if data is Dictionary else []
-	_expect(rows.size() == 5, "five vehicles")
+	_expect(rows.size() == 6, "six vehicles")
 	_expect(PROVIDER.credits().size() >= 5, "credits list the assets")
 	for row: Dictionary in rows:
 		_vehicle(row)

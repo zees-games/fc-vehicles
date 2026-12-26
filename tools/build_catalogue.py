@@ -157,6 +157,16 @@ def jet_anim():
             "clips": {"player": "Anim", "gear": ["gear_down", "gear_up"], "canopy": ["canopy_open", "canopy_close"]}}
 
 
+def heli_anim():
+    parts = [part("Model/Rotor", turn("rotor", 1.0, Y)), part("Model/TailRotor", turn("rotor", 4.0, X)),
+             part("Model/GunYaw/GunPitch/MGGun", move("recoil0", 0.05, Z))]
+    rays = []
+    for i, side in enumerate("LR"):
+        rays.append({"path": "Model/Skid" + side, "radius": 0.172, "travel": 0.1})
+        parts.append(part("Model/Skid" + side, move("sus%d" % i, 1, Y)))
+    return {"half_track": 1.38, "wheelbase": 3.0, "parts": parts, "rays": rays, "guns": ["mg"]}
+
+
 def gunboat_anim():
     return {"wheelbase": 4.0, "guns": ["mg"], "wake": {"path": "Model/Wake", "width": 2.2, "height": 0.12}, "parts": [
         part("Model/Outboard", turn("steer", -1.2, Y)), part("Model/Helm", turn("steer", 4.0, Z)),
@@ -332,6 +342,40 @@ def jet():
                  tuning, {"anim": jet_anim(), "chassis": {"stall_speed": 35, "corner_speed": 70}}, 500, 45)
 
 
+def heli():
+    s = Scene("heli", "Heli", 1.2, mass=4000)
+    # The chassis measures the first box for its skid rays; it collides with nothing.
+    s.box("ChassisSize", (3.48, 3.0, 10.0), (0, 1.5, -0.5), disabled=True)
+    # The boxes leave the cockpit glass and both doorways open, so the crew can be shot.
+    s.box("Belly", (2.3, 0.6, 6.2), (0, 0.55, -1.1))
+    s.box("Roof", (2.2, 0.55, 4.6), (0, 2.73, -0.3))
+    s.box("AftCabin", (2.4, 1.6, 1.9), (0, 1.65, 1.55))
+    s.box("TailBoom", (0.8, 0.9, 7.7), (0, 2.05, 6.35))
+    s.box("Fin", (0.25, 1.8, 2.0), (0, 3.3, 9.8))
+    s.box("SkidLeft", (0.14, 0.14, 4.1), (-1.38, 0.07, -0.97))
+    s.box("SkidRight", (0.14, 0.14, 4.1), (1.38, 0.07, -0.97))
+    s.model()
+    exits = [(-3.0, -2.5), (3.0, -2.5), (-3.0, 1.5), (3.0, 1.5)]
+    seats = [
+        ("pilot", "Pilot", True, False, "Seats", (0.572, 1.3, -2.53), "Seats", (0.57, 2.05, -2.5), exits),
+        ("gunner", "Door gunner", False, True, "Seats", (-0.72, 1.295, -0.22), "Seats", (-0.55, 2.02, -0.22), exits),
+    ]
+    door_gun = mount("mg", "gunner", "Model/GunYaw", "Model/GunYaw/GunPitch", "Model/GunYaw/GunPitch/GunMuzzle",
+                     60, -55, 15, 120, "mg", 14, 0.0, 900, 700, 200, 6.0)
+    door_gun["yaw_center_deg"] = 90
+    tuning = {"mass": 4000, "engine_force": 60000, "top_speed": 70, "brake_force": 30000, "suspension_travel": 0.25,
+              "suspension_stiffness": 45, "damping_compression": 0.7, "damping_relaxation": 0.85, "linear_damp": 0.0,
+              "max_exit_speed": 4, "allow_exit_when_inverted": True}
+    audio = {"engine_idle": "heli_idle.ogg", "engine_load": "heli_load.ogg", "rotor": "heli_rotor.ogg",
+             "start": "heli_start.ogg", "stop": "heli_stop.ogg", "mg": "mg.ogg", "reload_mg": "reload_mg.ogg",
+             "enter": "hatch.ogg", "exit": "hatch.ogg", "damage": "damage.ogg", "explosion": "explosion.ogg"}
+    entry = build("heli", "Transport helicopter", "air", "heli", s, seats, [door_gun], {"distance": 16.0, "height": 4.0},
+                  audio, tuning, {"anim": heli_anim(), "enclosed": False}, 450, 40)
+    # The gunner sits facing out of the left door.
+    entry["seats"][1]["meta"].update(pose="sit", facing_deg=90)
+    return entry
+
+
 def gunboat():
     s = Scene("gunboat", "Gunboat", 0.6, mass=2500)
     s.box("Hull", (2.35, 0.9, 5.1), (0, 0.5, 0))
@@ -382,7 +426,7 @@ def dump(path, data):
 
 
 def main():
-    vehicles = [tank(), humvee(), jet(), gunboat(), motorcycle()]
+    vehicles = [tank(), humvee(), jet(), heli(), gunboat(), motorcycle()]
     dump(os.path.join(ADDON, "catalogue.json"), {"format": 1, "vehicles": vehicles, "meta": {}})
     assets = json.load(open(os.path.join(ROOT, "tools/assets.json")))
     dump(os.path.join(ADDON, "credits.json"), assets)

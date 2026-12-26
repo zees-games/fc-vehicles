@@ -1,0 +1,80 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="PackedScene" path="res://addons/fc_vehicles/heli/model/heli.gltf" id="model"]
+
+[sub_resource type="BoxShape3D" id="box0"]
+size = Vector3(3.48, 3, 10)
+
+[sub_resource type="BoxShape3D" id="box1"]
+size = Vector3(2.3, 0.6, 6.2)
+
+[sub_resource type="BoxShape3D" id="box2"]
+size = Vector3(2.2, 0.55, 4.6)
+
+[sub_resource type="BoxShape3D" id="box3"]
+size = Vector3(2.4, 1.6, 1.9)
+
+[sub_resource type="BoxShape3D" id="box4"]
+size = Vector3(0.8, 0.9, 7.7)
+
+[sub_resource type="BoxShape3D" id="box5"]
+size = Vector3(0.25, 1.8, 2)
+
+[sub_resource type="BoxShape3D" id="box6"]
+size = Vector3(0.14, 0.14, 4.1)
+
+[sub_resource type="BoxShape3D" id="box7"]
+size = Vector3(0.14, 0.14, 4.1)
+
+[node name="Heli" type="RigidBody3D"]
+mass = 4000.0
+
+[node name="ChassisSize" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -0.5)
+shape = SubResource("box0")
+disabled = true
+
+[node name="Belly" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.65, -1.1)
+shape = SubResource("box1")
+
+[node name="Roof" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.53, -0.3)
+shape = SubResource("box2")
+
+[node name="AftCabin" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 1.55)
+shape = SubResource("box3")
+
+[node name="TailBoom" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 6.35)
+shape = SubResource("box4")
+
+[node name="Fin" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 9.8)
+shape = SubResource("box5")
+
+[node name="SkidLeft" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.38, -1.13, -0.97)
+shape = SubResource("box6")
+
+[node name="SkidRight" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.38, -1.13, -0.97)
+shape = SubResource("box7")
+
+[node name="Model" parent="." instance=ExtResource("model")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.2, 0)
+
+[node name="Seats" type="Node3D" parent="."]
+
+[node name="PilotSeat" type="Marker3D" parent="Seats"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.572, 0.1, -2.53)
+
+[node name="PilotEye" type="Marker3D" parent="Seats"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.57, 0.85, -2.5)
+
+[node name="GunnerSeat" type="Marker3D" parent="Seats"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.72, 0.095, -0.22)
+
+[node name="GunnerEye" type="Marker3D" parent="Seats"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.55, 0.82, -0.22)

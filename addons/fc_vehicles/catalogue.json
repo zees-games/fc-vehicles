@@ -1513,6 +1513,284 @@
    }
   },
   {
+   "id": "heli",
+   "name": "Transport helicopter",
+   "scene": "res://addons/fc_vehicles/heli/heli.tscn",
+   "category": "air",
+   "kind": 2,
+   "chassis": "res://addons/gs_vehicle/runtime/gs_vehicle_heli.gd",
+   "cost": 40,
+   "health": 450,
+   "enabled": true,
+   "tuning": {
+    "mass": 4000,
+    "engine_force": 60000,
+    "top_speed": 70,
+    "brake_force": 30000,
+    "suspension_travel": 0.25,
+    "suspension_stiffness": 45,
+    "damping_compression": 0.7,
+    "damping_relaxation": 0.85,
+    "linear_damp": 0.0,
+    "max_exit_speed": 4,
+    "allow_exit_when_inverted": true
+   },
+   "seats": [
+    {
+     "id": "pilot",
+     "name": "Pilot",
+     "drives": true,
+     "attach": "Seats/PilotSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": false,
+     "yaw_limit": 100,
+     "exits": [
+      [
+       -3.0,
+       -1.1,
+       -2.5
+      ],
+      [
+       3.0,
+       -1.1,
+       -2.5
+      ],
+      [
+       -3.0,
+       -1.1,
+       1.5
+      ],
+      [
+       3.0,
+       -1.1,
+       1.5
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 16.0,
+        "height": 4.0
+       },
+       "first": {
+        "path": "Seats/PilotEye"
+       }
+      }
+     }
+    },
+    {
+     "id": "gunner",
+     "name": "Door gunner",
+     "drives": false,
+     "attach": "Seats/GunnerSeat",
+     "offset": [
+      0,
+      0,
+      0
+     ],
+     "aim": true,
+     "fire": true,
+     "yaw_limit": 180,
+     "exits": [
+      [
+       -3.0,
+       -1.1,
+       -2.5
+      ],
+      [
+       3.0,
+       -1.1,
+       -2.5
+      ],
+      [
+       -3.0,
+       -1.1,
+       1.5
+      ],
+      [
+       3.0,
+       -1.1,
+       1.5
+      ]
+     ],
+     "clearance": 0.45,
+     "height": 1.8,
+     "meta": {
+      "cameras": {
+       "third": {
+        "distance": 16.0,
+        "height": 4.0
+       },
+       "first": {
+        "path": "Seats/GunnerEye"
+       }
+      },
+      "pose": "sit",
+      "facing_deg": 90
+     }
+    }
+   ],
+   "meta": {
+    "mounts": [
+     {
+      "id": "mg",
+      "seat": "gunner",
+      "yaw_path": "Model/GunYaw",
+      "pitch_path": "Model/GunYaw/GunPitch",
+      "muzzle_path": "Model/GunYaw/GunPitch/GunMuzzle",
+      "yaw_limit_deg": 60,
+      "pitch_min_deg": -55,
+      "pitch_max_deg": 15,
+      "traverse_deg_s": 120,
+      "weapon": {
+       "kind": "mg",
+       "damage": 14,
+       "splash_m": 0.0,
+       "rof_rpm": 900,
+       "speed_mps": 700,
+       "magazine": 200,
+       "reload_s": 6.0
+      },
+      "yaw_center_deg": 90
+     }
+    ],
+    "cameras": {
+     "third": {
+      "distance": 16.0,
+      "height": 4.0
+     },
+     "first": {
+      "path": "Seats/PilotEye"
+     }
+    },
+    "audio": {
+     "engine_idle": "res://addons/fc_vehicles/sounds/heli_idle.ogg",
+     "engine_load": "res://addons/fc_vehicles/sounds/heli_load.ogg",
+     "rotor": "res://addons/fc_vehicles/sounds/heli_rotor.ogg",
+     "start": "res://addons/fc_vehicles/sounds/heli_start.ogg",
+     "stop": "res://addons/fc_vehicles/sounds/heli_stop.ogg",
+     "mg": "res://addons/fc_vehicles/sounds/mg.ogg",
+     "reload_mg": "res://addons/fc_vehicles/sounds/reload_mg.ogg",
+     "enter": "res://addons/fc_vehicles/sounds/hatch.ogg",
+     "exit": "res://addons/fc_vehicles/sounds/hatch.ogg",
+     "damage": "res://addons/fc_vehicles/sounds/damage.ogg",
+     "explosion": "res://addons/fc_vehicles/sounds/explosion.ogg",
+     "top_speed_mps": 70
+    },
+    "textures": {
+     "low": "res://addons/fc_vehicles/heli/textures/low",
+     "medium": "res://addons/fc_vehicles/heli/textures/medium",
+     "high": "res://addons/fc_vehicles/heli/textures/high",
+     "very_high": "res://addons/fc_vehicles/heli/textures/very_high",
+     "ultra": "res://addons/fc_vehicles/heli/textures/ultra"
+    },
+    "anim": {
+     "half_track": 1.38,
+     "wheelbase": 3.0,
+     "parts": [
+      {
+       "path": "Model/Rotor",
+       "ops": [
+        [
+         "turn",
+         "rotor",
+         1.0,
+         [
+          0,
+          1,
+          0
+         ]
+        ]
+       ]
+      },
+      {
+       "path": "Model/TailRotor",
+       "ops": [
+        [
+         "turn",
+         "rotor",
+         4.0,
+         [
+          1,
+          0,
+          0
+         ]
+        ]
+       ]
+      },
+      {
+       "path": "Model/GunYaw/GunPitch/MGGun",
+       "ops": [
+        [
+         "move",
+         "recoil0",
+         0.05,
+         [
+          0,
+          0,
+          1
+         ]
+        ]
+       ]
+      },
+      {
+       "path": "Model/SkidL",
+       "ops": [
+        [
+         "move",
+         "sus0",
+         1,
+         [
+          0,
+          1,
+          0
+         ]
+        ]
+       ]
+      },
+      {
+       "path": "Model/SkidR",
+       "ops": [
+        [
+         "move",
+         "sus1",
+         1,
+         [
+          0,
+          1,
+          0
+         ]
+        ]
+       ]
+      }
+     ],
+     "rays": [
+      {
+       "path": "Model/SkidL",
+       "radius": 0.172,
+       "travel": 0.1
+      },
+      {
+       "path": "Model/SkidR",
+       "radius": 0.172,
+       "travel": 0.1
+      }
+     ],
+     "guns": [
+      "mg"
+     ]
+    },
+    "enclosed": false
+   }
+  },
+  {
    "id": "gunboat",
    "name": "Gunboat",
    "scene": "res://addons/fc_vehicles/gunboat/gunboat.tscn",
