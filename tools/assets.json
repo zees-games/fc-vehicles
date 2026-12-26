@@ -26,11 +26,11 @@
    "addons/fc_vehicles/jet/model",
    "addons/fc_vehicles/jet/textures"
   ],
-  "title": "Boeing F/A-18E/F \"Super Hornet\"",
-  "author": "andertan (https://sketchfab.com/andertan)",
+  "title": "Strike jet",
+  "author": "TMC",
   "licence": "CC-BY-4.0",
-  "url": "https://sketchfab.com/3d-models/boeing-fa-18ef-super-hornet-f71e9fea01e24fea9b1b380161d21d38",
-  "changes": "Mesh only: every texture and decal of the source replaced by our own; canopy and nozzles split out; new landing gear; muzzle points added"
+  "url": "https://github.com/zees-games/fc-vehicles",
+  "changes": "Original work: modelled by tools/build_models.py and textured by tools/build_textures.py"
  },
  {
   "paths": [
@@ -41,7 +41,7 @@
   "author": "blarg (https://sketchfab.com/blarg1)",
   "licence": "CC-BY-4.0",
   "url": "https://sketchfab.com/3d-models/crrc-combat-rubber-raiding-craft-04f24d42e8ad4446aac46af980568e85",
-  "changes": "Rescaled; life ring removed; motor split out and a tiller added; new colour sheet for the coated fabric; new pedestal carrying the machine gun of the Humvee model by 8sianDude (https://sketchfab.com/haoliu95, CC-BY-4.0); texture tiers"
+  "changes": "Rescaled; life ring removed; motor split out and a tiller and a propeller added; new colour sheet for the coated fabric; new pedestal carrying the machine gun of the Humvee model by 8sianDude (https://sketchfab.com/haoliu95, CC-BY-4.0); texture tiers"
  },
  {
   "paths": [

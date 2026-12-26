@@ -33,11 +33,11 @@ Seats, health, speed and weapon numbers are defaults in [catalogue.json](addons/
 | very_high | 2048 |
 | ultra | 4096 |
 
-Up to the source sheet's size a tier is a reduction of it. Above that size the tier is enlarged and given grain, scratches and relief drawn at its own resolution, so it adds detail instead of a plain upscale. Small parts stop at 1024 or 2048.
+Painted source sheets get sun fade, dust and uneven gloss. Up to the source sheet's size a tier is a reduction of it. Above that size the tier is enlarged and given grain, scratches and relief drawn at its own resolution, so it adds detail instead of a plain upscale. Small parts stop at 1024 or 2048.
 
 ## Rebuilding
 
-Run in this order, with each source download unpacked in `<downloads>/<vehicle>/x/` and sound previews named `<downloads>/sounds/<id>.ogg`.
+Run in this order, with each source download unpacked in `<downloads>/<vehicle>/x/` (the jet has none: the scripts model and paint it) and sound previews named `<downloads>/sounds/<id>.ogg`.
 
 | Step | Command |
 | --- | --- |

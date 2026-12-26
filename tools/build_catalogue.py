@@ -149,7 +149,7 @@ def jet_anim():
     surfaces = [part("Model/Aileron%s" % side, turn("roll", gain, axis))
                 for side, gain, axis in (("L", -0.35, [0.998802, 0, 0.048943]), ("R", 0.35, [0.998802, 0, -0.048943]))]
     surfaces += [part("Model/Rudder%s" % side, turn("yaw", -0.35, axis))
-                 for side, axis in (("L", [-0.355, 0.92, 0.168]), ("R", [0.364, 0.916, 0.168]))]
+                 for side, axis in (("L", [-0.355, 0.92, 0.168]), ("R", [0.355, 0.92, 0.168]))]
     return {"wheelbase": 6.3, "gear_height": 8.0, "gear_speed": 30.0,
             "parts": [part("Model/Stab%s" % side, turn("pitch", -0.3, X), turn("roll", roll, X))
                       for side, roll in (("L", -0.2), ("R", 0.2))] + surfaces,
@@ -160,6 +160,7 @@ def jet_anim():
 def gunboat_anim():
     return {"wheelbase": 4.0, "guns": ["mg"], "wake": {"path": "Model/Wake", "width": 2.2, "height": 0.12}, "parts": [
         part("Model/Outboard", turn("steer", -1.2, Y)), part("Model/Helm", turn("steer", 4.0, Z)),
+        part("Model/Outboard/Prop", turn("dist_l", 4.0, Z)),
         part("Model/MGYaw/MGPitch/MGGun", move("recoil0", 0.05, Z))]}
 
 
