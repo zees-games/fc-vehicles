@@ -714,7 +714,7 @@
    "enabled": true,
    "tuning": {
     "mass": 2600,
-    "engine_force": 6500,
+    "engine_force": 14000,
     "top_speed": 30,
     "brake_force": 14000,
     "handbrake_force": 16000,
