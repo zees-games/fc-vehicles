@@ -48,7 +48,9 @@ def detail(kind, size=4096):
     rough = 0.88 + broad * 0.20 + fine * 0.08
     k = size // 2048
     if kind == "panel":
-        height += fine * 0.12 + mid * 0.2
+        height += fine * 0.03 + mid * 0.14
+        albedo += broad * 0.08
+        rough += broad * 0.24 + mid * 0.08
         y, x = np.mgrid[0:size, 0:size]
         step = size // 2
         seam = ((x % step) < 4 * k) | ((y % step) < 4 * k) | (((y + step // 2) % step < 3 * k) & (x < step))
@@ -63,21 +65,22 @@ def detail(kind, size=4096):
         albedo += streak * 0.04 * (noise(rng, size, 4) + 0.5)
     elif kind == "metal":
         brush = np.repeat(noise(rng, size, 1024)[:, :1], size, axis=1)
-        height += brush * 0.25 + fine * 0.15
+        height += brush * 0.14 + fine * 0.05
         rough += brush * 0.22
     elif kind == "rubber":
-        height += fine * 0.9 + mid * 0.3
+        height += fine * 0.30 + mid * 0.18
         rough += 0.08
     elif kind == "plastic":
-        height += fine * 0.45
+        height += fine * 0.16
     else:  # cast
-        height += fine * 0.6 + mid * 0.5
+        height += fine * 0.20 + mid * 0.30
     if k > 1:
-        grain = noise(rng, size, size // 3)
-        marks = scratches(rng, size, 1.0 if kind in ("panel", "metal") else 0.35)
-        height += grain * 0.22 - marks * 0.3
-        albedo += grain * 0.03 + marks * (0.07 if kind in ("panel", "metal") else 0.03)
-        rough += grain * 0.05 - marks * 0.12
+        # Smooth at several pixels: per-pixel noise reads as speckle and crinkled foil.
+        grain = noise(rng, size, size // 10)
+        marks = scratches(rng, size, 0.35 if kind in ("panel", "metal") else 0.1)
+        height += grain * 0.04 - marks * 0.08
+        albedo += grain * 0.012 + marks * (0.035 if kind in ("panel", "metal") else 0.015)
+        rough += grain * 0.02 - marks * 0.08
     dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * 0.5 * k
     dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 0.5 * k
     n = np.dstack((-dx, dy, np.ones_like(dx)))
@@ -112,19 +115,37 @@ def enhance(img, edge, filename):
     stem, part = filename.rsplit(".", 1)[0].rsplit("_", 1)
     rng = np.random.default_rng(zlib.crc32(stem.encode()))
     big = img.resize((edge, edge), Image.LANCZOS).filter(ImageFilter.UnsharpMask(2, 60, 2))
-    grain = noise(rng, edge, edge // 3) + 0.7 * noise(rng, edge, edge // 12) + 0.6 * noise(rng, edge, edge // 64)
-    marks = scratches(rng, edge, 0.6)
+    grain = noise(rng, edge, edge // 10) + 0.8 * noise(rng, edge, edge // 32)
+    marks = scratches(rng, edge, 0.2)
     a = np.asarray(big, np.float32) / 255.0
     if part == "albedo":
-        a = a * (1.0 + grain * 0.14)[..., None] + (marks * 0.07)[..., None]
+        a = a * (1.0 + grain * 0.045)[..., None] + (marks * 0.03)[..., None]
     elif part == "normal":
-        height = grain * 0.45 - marks * 0.35
+        height = grain * 0.06 - marks * 0.1
         n = a * 2.0 - 1.0
         n[..., 0] -= (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * 0.5
         n[..., 1] += (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 0.5
         a = n / np.linalg.norm(n, axis=2, keepdims=True) * 0.5 + 0.5
     else:
-        a[..., 1] += grain * 0.09 - marks * 0.1
+        a[..., 1] += grain * 0.04 - marks * 0.06
+    return u8(a)
+
+
+def weather(img, name, part):
+    """A source sheet with sun fade, dust and uneven gloss over it, so large painted
+    areas do not read as one flat colour. The same field for a surface's two sheets."""
+    rng = np.random.default_rng(zlib.crc32(("weather" + name).encode()))
+    size = img.width
+    field = noise(rng, size, 7) + 0.6 * noise(rng, size, 24) + 0.35 * noise(rng, size, 90)
+    if img.height != size:
+        return img
+    a = np.asarray(img, np.float32) / 255.0
+    if part == "albedo":
+        a[..., :3] *= (1.0 + field * 0.13)[..., None]
+        dust = np.clip(field - 0.12, 0, 1)[..., None] * 0.22
+        a[..., :3] += (np.array((0.42, 0.37, 0.29), np.float32) - a[..., :3]) * dust
+    else:
+        a[..., 1] += field * 0.2
     return u8(a)
 
 
@@ -168,8 +189,8 @@ def airframe(size=4096, metres=18.4):
         w, h = x1 - x0, y1 - y0
         lim = px(rng.uniform(0.6, 1.9))
         if max(w, h) < lim or min(w, h) < px(0.24) or depth > 9:
-            tone[y0:y1, x0:x1] += rng.normal(0, 0.008)
-            rough[y0:y1, x0:x1] += rng.normal(0, 0.03)
+            tone[y0:y1, x0:x1] += rng.normal(0, 0.018)
+            rough[y0:y1, x0:x1] += rng.normal(0, 0.07)
             seam(x0, y0, x1, y1, 1.0, 2)
             if rng.random() < 0.8:
                 rivets(x0, y0, x1, y1)
@@ -200,6 +221,9 @@ def airframe(size=4096, metres=18.4):
     up = np.clip((y - 13.95 - 0.7) / 1.0, 0, 1)
     dark = np.where(y < 6.95, 1.0, np.where(y < 13.9, 0.0, up * up * (3 - 2 * up)))
     base = 0.61 - 0.13 * dark
+    # The second camouflage grey, in large soft-edged patches.
+    patchy = np.clip((noise(rng, size, 6) + 0.35 * noise(rng, size, 14) - 0.04) * 9, 0, 1)
+    base = base - 0.085 * patchy
     broad = noise(rng, size, 9) + 0.6 * noise(rng, size, 40)
     mid = noise(rng, size, 160)
     fine = noise(rng, size, 1024)
@@ -207,7 +231,7 @@ def airframe(size=4096, metres=18.4):
     rows = noise(rng, size, 512)
     streak = np.asarray(Image.fromarray(rows[:, ::16]).resize((size, size), Image.BICUBIC))
     soft = np.asarray(Image.fromarray((groove * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(size / 700))) / 255.0
-    value = base + tone + broad * 0.05 + mid * 0.022 + fine * 0.014 + streak * 0.035
+    value = base + tone + broad * 0.08 + mid * 0.028 + fine * 0.008 + streak * 0.06
     value -= groove * 0.10 + soft * 0.13
     stain = np.clip((-along - 4.6) / 3.2, 0, 1) * np.clip(1.7 - across, 0, 1) * (0.8 + 0.4 * streak)
     value -= stain * 0.2
@@ -215,8 +239,8 @@ def airframe(size=4096, metres=18.4):
     value[walk] -= 0.05
     tip = along > 7.3
     value[tip] = (0.44 + broad * 0.03 + fine * 0.012 - groove * 0.1)[tip]
-    height += fine * 0.10 + mid * 0.08
-    r = 0.56 + rough + broad * 0.08 + mid * 0.05 + soft * 0.2 + stain * 0.12
+    height += fine * 0.03 + mid * 0.06
+    r = 0.50 + rough + broad * 0.18 + mid * 0.06 + streak * 0.08 + soft * 0.2 + stain * 0.12
     r[walk] += 0.2
     # Row 0 of an image is its top edge.
     value, height, r, groove, stain = (a[::-1] for a in (value, height, r, groove, stain))
@@ -230,7 +254,7 @@ def airframe(size=4096, metres=18.4):
 
 def kind_of(name, metallic):
     low = name.lower()
-    if any(w in low for w in ("rubber", "tire", "tyre", "seat", "cable")):
+    if any(w in low for w in ("rubber", "tire", "tyre", "seat", "cable", "fabric")):
         return "rubber"
     if any(w in low for w in ("paint", "grey", "gray", "base_paint", "darker", "material")):
         return "panel" if "gear" not in low else "metal"
@@ -356,10 +380,17 @@ def patch(vid, path, src, done):
         elif "baseColorTexture" in pbr:
             alpha = source.get("alphaMode") in ("BLEND", "MASK")
             fn = safe + ("_albedo.png" if alpha else "_albedo.jpg")
-            out["baseColorTexture"] = put(fn, lambda: Image.open(file_of(pbr["baseColorTexture"])).convert("RGBA" if alpha else "RGB"), cap)
+            def colour_sheet():
+                img = Image.open(file_of(pbr["baseColorTexture"])).convert("RGBA" if alpha else "RGB")
+                return img if alpha else weather(img, safe, "albedo")
+
+            def orm_sheet():
+                img = Image.open(file_of(pbr["metallicRoughnessTexture"])).convert("RGB")
+                return img if alpha else weather(img, safe, "orm")
+            out["baseColorTexture"] = put(fn, colour_sheet, cap)
             out["baseColorFactor"] = colour
             if "metallicRoughnessTexture" in pbr:
-                out["metallicRoughnessTexture"] = put(safe + "_orm.jpg", lambda: Image.open(file_of(pbr["metallicRoughnessTexture"])).convert("RGB"), cap)
+                out["metallicRoughnessTexture"] = put(safe + "_orm.jpg", orm_sheet, cap)
                 out["metallicFactor"], out["roughnessFactor"] = metallic, rough
             else:
                 out["metallicFactor"], out["roughnessFactor"] = metallic, rough
@@ -381,7 +412,7 @@ def patch(vid, path, src, done):
                 out["metallicRoughnessTexture"] = put(kind + "_orm.jpg", lambda: part(2), 2048)
                 # The detail's green channel averages 0.88.
                 out["roughnessFactor"] = round(min(1.0, rough / 0.88), 3)
-        if name == "glass":
+        if name in ("glass", "canopy_glass"):
             out["baseColorFactor"] = [0.12, 0.16, 0.2, 0.35]
             out["metallicFactor"], out["roughnessFactor"] = 0.6, 0.05
             new["alphaMode"] = "BLEND"

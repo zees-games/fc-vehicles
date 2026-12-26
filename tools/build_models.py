@@ -658,100 +658,390 @@ def jet_gear(frame, lift):
 
 FLAP_DEPLOY = 0.45  # radians, trailing edge down; build_catalogue.py retracts by the same
 
+# --- jet: our own design, modelled here; no downloaded mesh or artwork ------------------
+# A twin-engine, twin-tail strike fighter. +y is the nose, z = 0 the ground.
+# Fuselage stations: y, half width, height above and below the centre line, centre, squareness.
+HULL = [(9.03, 0.01, 0.01, 0.01, 2.34, 2.0), (8.6, 0.14, 0.13, 0.13, 2.35, 2.0), (7.6, 0.36, 0.33, 0.33, 2.37, 2.0),
+        (6.4, 0.54, 0.48, 0.48, 2.37, 2.1), (5.2, 0.66, 0.56, 0.62, 2.35, 2.3), (3.8, 0.74, 0.62, 0.74, 2.32, 2.6),
+        (2.2, 0.80, 0.66, 0.76, 2.30, 2.8), (0.8, 0.90, 0.80, 0.78, 2.30, 2.8), (-0.8, 1.05, 0.78, 0.72, 2.25, 3.0),
+        (-3.0, 1.15, 0.62, 0.62, 2.20, 3.0), (-5.0, 1.10, 0.52, 0.52, 2.15, 3.2), (-6.6, 1.05, 0.44, 0.44, 2.08, 3.2),
+        (-7.35, 0.95, 0.30, 0.34, 2.06, 2.6)]
 
-def jet_surfaces(frame):
-    """Rudders, ailerons and flaps cut out of the one-piece airframe, each about its hinge."""
-    def mid_at(part, point, normal):
-        """Mean of the vertices on the hinge plane: where the pivot goes."""
-        on = [v.co + part.location for v in part.data.vertices
-              if abs((v.co + part.location - point).dot(normal)) < 0.002]
-        return Vector([(min(v[k] for v in on) + max(v[k] for v in on)) / 2 for k in range(3)]), on
 
+def station(table, y):
+    """A row of `table` (first column y, descending), interpolated smoothly at y."""
+    for i in range(len(table) - 1):
+        a, b = table[i], table[i + 1]
+        if b[0] <= y <= a[0]:
+            t = (a[0] - y) / (a[0] - b[0])
+            before, after = table[max(i - 1, 0)], table[min(i + 2, len(table) - 1)]
+            out = [y]
+            for k in range(1, len(a)):
+                m0, m1 = (b[k] - before[k]) / 2, (after[k] - a[k]) / 2
+                v = ((2 * t**3 - 3 * t * t + 1) * a[k] + (t**3 - 2 * t * t + t) * m0
+                     + (-2 * t**3 + 3 * t * t) * b[k] + (t**3 - t * t) * m1)
+                out.append(min(max(v, min(a[k], b[k])), max(a[k], b[k])))
+            return out
+    return list(table[0] if y > table[0][0] else table[-1])
+
+
+def superellipse(x, y, z, w, top, bot, n, sides):
+    ring = []
+    for i in range(sides):
+        t = math.tau * i / sides
+        c, s = math.cos(t), math.sin(t)
+        ring.append((x + w * math.copysign(abs(c) ** (2 / n), c), y,
+                     z + (top if s > 0 else bot) * math.copysign(abs(s) ** (2 / n), s)))
+    return ring
+
+
+def loft(name, rings, mat, caps=True, closed=True, keep=None):
+    """A skin over equal-length rings of points. `keep(centre)` False drops a face."""
+    bm = bmesh.new()
+    rows = [[bm.verts.new(p) for p in ring] for ring in rings]
+    for a, b in zip(rows, rows[1:]):
+        for i in range(len(a) if closed else len(a) - 1):
+            j = (i + 1) % len(a)
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    if caps:
+        bm.faces.new(rows[0]), bm.faces.new(rows[-1])
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.0004)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if keep:
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(f.calc_center_median())], context="FACES")
+    return solid(name, bm, mat)
+
+
+def steps(a, b, step):
+    n = max(1, int(math.ceil(abs(b - a) / step)))
+    return [a + (b - a) * i / n for i in range(n + 1)]
+
+
+def foil(name, sections, mat, u0=0.0, u1=1.0, normal=(0, 0, 1)):
+    """An aerofoil skin between chord fractions u0..u1. sections: (leading edge, trailing
+    edge, thickness); u may be a function of the section's index."""
+    normal = Vector(normal).normalized()
+    rings = []
+    for k, (le, te, thick) in enumerate(sections):
+        le, te = Vector(le), Vector(te)
+        a, b = (u(k) if callable(u) else u for u in (u0, u1))
+        us = [a + (b - a) * (1 - math.cos(math.pi * i / 14)) / 2 for i in range(15)]
+
+        def half(u):
+            return thick * (1.4845 * math.sqrt(u) - 0.63 * u - 1.758 * u * u + 1.4215 * u**3 - 0.5075 * u**4) + 0.004
+        rings.append([le.lerp(te, u) + normal * half(u) for u in us]
+                     + [le.lerp(te, u) - normal * half(u) for u in reversed(us)])
+    return loft(name, rings, mat)
+
+
+def turned(name, centre, profile, mat, sides=32):
+    """lathe() along the fuselage: (distance forward of centre, radius) points."""
+    o = lathe(name, (0, 0, 0), profile, mat, "Z", sides)
+    o.data.transform(Matrix.Translation(Vector(centre)) @ Matrix.Rotation(-math.pi / 2, 4, "X"))
+    return o
+
+
+def wing_le(x):
+    return 0.6 - (x - 1.5) * 0.56
+
+
+def wing_te(x):
+    return -4.42 + 0.049 * (x - 1.48)
+
+
+def jet_wings(skin):
+    fixed, moving = [], {}
+
+    def sect(s, x):
+        te = wing_te(x)
+        return ((s * x, wing_le(x), 2.3), (s * x, te, 2.3), 0.13 - (x - 1.2) * 0.018)
     for side, s in (("L", -1.0), ("R", 1.0)):
-        # Fins: the trailing edge runs from (y -6.50, z 2.41) to (-6.96, 4.92).
-        normal = Vector((0, 1.0, 0.183)).normalized()
-        point = Vector((0, -6.08, 2.41))
-
-        def near(c, s=s):
-            return c.x * s > 0.9 and c.z > 2.6 and c.y < -5.0
-        rudder = cut(frame, "Rudder" + side, [(point, normal), ((0, 0, 2.85), (0, 0, 1)), ((0, 0, 4.35), (0, 0, 1))],
-                     lambda c: near(c) and 2.85 < c.z < 4.35 and (c - point).dot(normal) < 0, near)
-        _, on = mid_at(rudder, point, normal)
-        low, high = min(on, key=lambda v: v.z), max(on, key=lambda v: v.z)
-        at = (low + high) / 2
-        d = (high - low).normalized()
-        print("HINGE Rudder" + side, "godot", round(d.x, 3), round(d.z, 3), round(-d.y, 3))
-        pivot(rudder, at)
-        # Wings: trailing edge y = -4.42 + 0.049 (|x| - 1.48).
+        fixed.append(foil("w", [sect(s, x) for x in (1.0, 1.5, 1.93)], skin))
         for name, x0, x1, chord in (("Flap", 1.95, 4.2, 0.85), ("Aileron", 4.3, 6.05, 0.65)):
-            normal = Vector((-0.049 * s, 1.0, 0)).normalized()
-            point = Vector((s * 1.48, -4.42 + chord, 2.2))
+            xs = steps(x0, x1, 0.5)
 
-            def near(c, s=s, x0=x0, x1=x1):
-                return x0 - 0.15 < c.x * s < x1 + 0.15 and c.y < -2.5 and 1.6 < c.z < 2.8
-            part = cut(frame, name + side,
-                       [(point, normal), ((s * x0, 0, 0), (1, 0, 0)), ((s * x1, 0, 0), (1, 0, 0))],
-                       lambda c: near(c) and x0 < c.x * s < x1 and (c - point).dot(normal) < 0, near)
-            at, _ = mid_at(part, point, normal)
-            pivot(part, at)
-            if name == "Flap":  # rests deployed, as the gear rests down; gear_up retracts it
-                part.data.transform(Matrix.Rotation(FLAP_DEPLOY, 4, Vector((1.0, 0.049 * s, 0.0)).normalized()))
+            def hinge(k, xs=xs, chord=chord):
+                return 1 - chord / (wing_le(xs[k]) - wing_te(xs[k]))
+            fixed.append(foil("w", [sect(s, x) for x in xs], skin, 0.0, lambda k, h=hinge: h(k) - 0.004))
+            part = foil(name + side, [sect(s, x) for x in xs], skin, hinge, 1.0)
+            mid = (x0 + x1) / 2
+            pivot(part, (s * mid, wing_te(mid) + chord, 2.3))
+            moving[name + side] = part
+        fixed.append(foil("w", [sect(s, x) for x in (4.22, 4.28)], skin))
+        fixed.append(foil("w", [sect(s, x) for x in (6.07, 6.35, 6.6)], skin))
+    return fixed, moving
+
+
+def jet_tails(skin):
+    """Canted fins with their rudders, and the all-moving tailplanes."""
+    fixed, moving = [], {}
+    for side, s in (("L", -1.0), ("R", 1.0)):
+        normal = (s * 0.933, 0.0, -0.36)
+
+        def sect(z, s=s):
+            x = s * (1.05 + 0.386 * (z - 2.55))
+            te = -6.45 - 0.183 * (z - 2.55)
+            le = -3.55 - (z - 2.55) * 0.99
+            return ((x, le, z), (x, te, z), 0.085 - (z - 2.55) * 0.02)
+
+        def hinge(k, zs):
+            le, te, _ = sect(zs[k])
+            return 1 - 0.42 / (le[1] - te[1])
+        for zs, cut_out in ((steps(2.3, 2.83, 0.3), False), (steps(2.85, 4.35, 0.5), True), (steps(4.37, 4.95, 0.3), False)):
+            if cut_out:
+                fixed.append(foil("f", [sect(z) for z in zs], skin, 0.0, lambda k: hinge(k, zs) - 0.006, normal))
+                rudder = foil("Rudder" + side, [sect(z) for z in zs], skin, lambda k: hinge(k, zs), 1.0, normal)
+                pivot(rudder, (s * (1.05 + 0.386 * 1.05), -6.45 - 0.183 * 1.05 + 0.42, 3.6))
+                moving["Rudder" + side] = rudder
+            else:
+                fixed.append(foil("f", [sect(z) for z in zs], skin, normal=normal))
+        stab = foil("Stab" + side, [((s * x, -5.2 - (x - 1.06) * 1.06, 2.08), (s * x, -8.25 - (x - 1.06) * 0.3, 2.08),
+                                     0.07 - (x - 1.06) * 0.018) for x in steps(1.07, 3.6, 0.6)], skin)
+        a, b = bounds(stab)
+        pivot(stab, (a + b) / 2)
+        moving["Stab" + side] = stab
+    return fixed, moving
+
+
+def jet_body(skin, dark, glass):
+    out = []
+    ys = sorted(set([round(v, 3) for v in steps(9.03, -7.35, 0.2)] + [4.7, 2.3]), reverse=True)
+    rings = []
+    for y in ys:
+        _, w, top, bot, z, n = station(HULL, y)
+        rings.append(superellipse(0, y, z, w, top, bot, n, 64))
+
+    def open_cockpit(c):
+        _, w, top, bot, z, n = station(HULL, c.y)
+        return not (2.3 < c.y < 4.7 and c.z > z and abs(c.x) < 0.47)
+    out.append(loft("hull", rings, skin, keep=open_cockpit))
+    # Intake trunks, running back into the engine bays: y, centre x, half width, top, bottom.
+    duct = [(1.9, 1.14, 0.40, 2.46, 1.74), (0.6, 1.20, 0.50, 2.46, 1.70), (-1.7, 1.27, 0.60, 2.40, 1.70),
+            (-3.6, 1.05, 0.55, 2.40, 1.72), (-5.4, 0.70, 0.45, 2.38, 1.76)]
+    for s in (-1, 1):
+        rings = []
+        for y in steps(1.9, -5.4, 0.3):
+            _, x, w, top, bot = station(duct, y)
+            rings.append(superellipse(s * x, y, (top + bot) / 2, w, (top - bot) / 2, (top - bot) / 2, 5.0, 40))
+        out.append(loft("duct", rings, skin, caps=False))
+        _, x, w, top, bot = station(duct, 1.9)
+        half = (top - bot) / 2
+        mouth = [superellipse(s * x, y, bot + half, w * k, half * k, half * k, 5.0, 40)
+                 for y, k in ((1.9, 1.0), (1.93, 0.93), (1.9, 0.86))]
+        out.append(loft("lip", mouth, skin, caps=False))
+        throat = [superellipse(s * x, y, bot + half, w * k, half * k, half * k, 5.0, 40)
+                  for y, k in ((1.9, 0.86), (1.1, 0.7), (0.7, 0.45))]
+        out.append(loft("throat", throat, dark, caps=False))
+        out.append(turned("fan", (s * x, 0.72, bot + half), [(0, 0), (0, half * 0.5), (-0.03, half * 0.5), (-0.03, 0)], dark))
+        # Splitter plate between the trunk and the body.
+        out.append(box("splitter", (s * 0.77, 1.75, bot + half), (0.02, 0.6, half * 1.7), skin))
+        # Leading-edge extension from beside the cockpit out to the wing.
+        rows = [(5.3, 0.55), (4.2, 0.82), (3.0, 1.0), (1.8, 1.25), (0.95, 1.62), (0.3, 2.0)]
+        out.append(foil("lex", [((s * x, y, 2.42), (s * 0.4, y - 1.2, 2.42), 0.05) for y, x in rows], skin))
+    # Spine behind the canopy.
+    spine = [(1.25, 0.34, 0.34), (0.2, 0.36, 0.30), (-1.5, 0.30, 0.24), (-3.4, 0.20, 0.14), (-4.8, 0.02, 0.02)]
+    rings = []
+    for y in steps(1.25, -4.8, 0.3):
+        _, w, h = station(spine, y)
+        _, _, top, _, z, _ = station(HULL, y)
+        rings.append(superellipse(0, y, z + top - 0.1, w, h, 0.1, 2.2, 32))
+    out.append(loft("spine", rings, skin))
+    # Engine bay fairings, closing the body onto the nozzles.
+    bay = [(-4.0, 0.2), (-5.2, 0.42), (-6.3, 0.49), (-7.22, 0.47)]
+    for s in (-1, 1):
+        rings = [superellipse(s * 0.49, y, 2.06, r, r, r, 2.3, 36) for y, r in (station(bay, v) for v in steps(-4.0, -7.22, 0.25))]
+        out.append(loft("bay", rings, skin))
+    return out
+
+
+def canopy_arc(y, grow=0.0):
+    """The glass at station y: from one sill over the pilot to the other."""
+    glassline = [(5.75, 0.04, 0.02), (5.2, 0.30, 0.24), (4.5, 0.45, 0.55), (3.6, 0.50, 0.70), (2.6, 0.49, 0.64),
+                 (1.7, 0.42, 0.46), (1.2, 0.36, 0.34)]
+    _, w, rise = station(glassline, y)
+    _, hw, top, _, z, n = station(HULL, y)
+    sill = z + top * max(0.0, 1 - min(1.0, w / hw) ** n) ** (1 / n) - 0.015
+    return [(-(w + grow) * math.copysign(abs(math.cos(t)) ** 0.8, math.cos(t)), y, sill + (rise + grow) * math.sin(t) ** 0.85)
+            for t in (math.pi * i / 24 for i in range(25))]
+
+
+def jet_canopy(skin, dark, glass):
+    """(windscreen and frame that stay, the hood that lifts)."""
+    def bow(y, wide):
+        return loft("bow", [canopy_arc(y - wide, -0.008), canopy_arc(y - wide, 0.014), canopy_arc(y + wide, 0.014),
+                            canopy_arc(y + wide, -0.008)], dark, caps=False, closed=False)
+
+    def sills(y0, y1):
+        out = []
+        for i in (0, -1):
+            rows = []
+            for y in steps(y0, y1, 0.2):
+                p = Vector(canopy_arc(y)[i])
+                rows.append(superellipse(p.x, y, p.z, 0.022, 0.022, 0.022, 2.0, 10))
+            out.append(loft("sill", rows, dark))
+        return out
+    fixed = [loft("screen", [canopy_arc(y) for y in steps(5.75, 4.55, 0.15)], glass, caps=False, closed=False),
+             bow(4.55, 0.035)] + sills(5.7, 4.55)
+    hood = [loft("hood", [canopy_arc(y) for y in steps(4.5, 1.2, 0.2)], glass, caps=False, closed=False),
+            bow(4.46, 0.03), bow(2.35, 0.025), bow(1.23, 0.04)] + sills(4.5, 1.2)
+    hood = join("Canopy", hood)
+    box_uv([hood], set())
+    pivot(hood, (0, 1.2, canopy_arc(1.2)[0][2]))
+    return fixed, hood
+
+
+def jet_cockpit(dark, grey):
+    """Tub, ejection seat, panel with three displays, head-up display, stick, throttle and consoles."""
+    fabric = material("seat_fabric", (0.045, 0.06, 0.035, 1), 0.0, 0.9)
+    screen = material("cockpit_screen", (0.01, 0.07, 0.04, 1), 0.0, 0.2)
+    hud = material("Glowing_hud", (0.3, 0.9, 0.4, 0.1), 0.0, 0.05)
+    handle = material("handle_yellow", (0.75, 0.55, 0.03, 1), 0.0, 0.5)
+    lamp = material("lamp_red", (0.5, 0.02, 0.01, 1), 0.0, 0.4)
+    out = [box("floor", (0, 3.45, 1.9), (0.92, 2.5, 0.05), dark), box("aft", (0, 2.27, 2.45), (0.94, 0.05, 1.1), dark),
+           box("fore", (0, 4.72, 2.45), (0.94, 0.05, 1.1), dark)]
+    for s in (-1, 1):
+        out.append(box("wall", (s * 0.47, 3.5, 2.42), (0.03, 2.45, 1.05), grey))
+        out.append(box("console", (s * 0.35, 3.5, 2.42), (0.2, 1.5, 0.1), grey, bevel=0.02))
+        for i in range(7):
+            for j in range(3):
+                at = (s * (0.29 + j * 0.06), 2.95 + i * 0.17, 2.48)
+                out.append(cylinder("knob", at, (at[0], at[1], 2.505 + 0.012 * ((i + j) % 3)), 0.012, dark, 8))
+        out.append(box("rail", (s * 0.17, 2.87, 2.75), (0.05, 0.09, 1.0), grey, Matrix.Rotation(0.2, 3, "X")))
+        out.append(box("strap", (s * 0.08, 3.26, 2.72), (0.055, 0.02, 0.5), grey, Matrix.Rotation(0.2, 3, "X")))
+        out.append(box("thigh", (s * 0.11, 3.75, 2.31), (0.17, 0.42, 0.05), fabric, bevel=0.02))
+    lean = Matrix.Rotation(0.2, 3, "X")
+    out += [box("pan", (0, 3.47, 2.2), (0.46, 0.55, 0.16), grey, bevel=0.03),
+            box("cushion", (0, 3.5, 2.3), (0.38, 0.45, 0.07), fabric, bevel=0.03),
+            box("back", (0, 3.14, 2.7), (0.4, 0.12, 0.78), fabric, lean, 0.05),
+            box("head", (0, 3.0, 3.19), (0.26, 0.14, 0.24), grey, lean, 0.04),
+            box("pad", (0, 3.08, 3.16), (0.18, 0.06, 0.15), fabric, lean, 0.02),
+            box("loop", (0, 3.77, 2.33), (0.14, 0.025, 0.025), handle),
+            box("panel", (0, 4.45, 2.55), (0.9, 0.1, 0.55), dark, Matrix.Rotation(-0.15, 3, "X"), 0.02),
+            box("shield", (0, 4.5, 2.88), (0.8, 0.42, 0.06), dark, Matrix.Rotation(-0.12, 3, "X"), 0.025),
+            box("upfront", (0, 4.27, 2.74), (0.26, 0.08, 0.14), grey),
+            cylinder("stick", (0, 4.04, 1.93), (0, 3.98, 2.46), 0.025, grey, 12),
+            box("grip", (0, 3.975, 2.52), (0.055, 0.075, 0.14), dark, bevel=0.02),
+            box("throttle", (-0.33, 3.9, 2.55), (0.09, 0.11, 0.13), dark, bevel=0.025),
+            cylinder("master", (0.32, 4.36, 2.76), (0.32, 4.4, 2.76), 0.025, lamp, 12)]
+    for x, z, w, h in ((-0.27, 2.62, 0.22, 0.2), (0.27, 2.62, 0.22, 0.2), (0.0, 2.45, 0.24, 0.24)):
+        at = Vector((x, 4.385 - (z - 2.55) * 0.15, z))
+        out.append(box("bezel", at, (w + 0.04, 0.03, h + 0.04), grey, Matrix.Rotation(-0.15, 3, "X")))
+        out.append(box("display", at + Vector((0, -0.017, 0)), (w, 0.006, h), screen, Matrix.Rotation(-0.15, 3, "X"), 0.0))
+        for i in range(5):
+            for edge in (-1, 1):
+                out.append(box("key", at + Vector((-w / 2 + (i + 0.5) * w / 5, -0.02, edge * (h / 2 + 0.012))),
+                               (0.022, 0.012, 0.012), dark))
+    for s in (-1, 1):
+        out.append(box("post", (s * 0.1, 4.45, 3.02), (0.018, 0.045, 0.26), grey))
+    out.append(box("combiner", (0, 4.45, 3.14), (0.19, 0.006, 0.17), hud, Matrix.Rotation(-0.35, 3, "X"), 0.0))
+    return out
+
+
+def jet_nozzles(steel, dark):
+    moving = {}
+    for side, s in (("L", -1.0), ("R", 1.0)):
+        c = (s * 0.49, 0.0, 2.06)
+        items = [turned("n", c, [(-7.15, 0.30), (-7.15, 0.455), (-7.45, 0.47), (-7.5, 0.44), (-7.55, 0.455), (-7.6, 0.43),
+                                 (-7.6, 0.30)], steel, 36),
+                 turned("i", c, [(-7.2, 0), (-7.2, 0.29), (-7.6, 0.34), (-8.1, 0.355), (-8.1, 0.33), (-7.62, 0.29),
+                                 (-7.3, 0.22), (-7.3, 0)], dark, 36)]
+        for i in range(18):
+            t = math.tau * i / 18
+            out = Vector((math.cos(t), 0, math.sin(t)))
+            across = out.cross(Vector((0, 1, 0)))
+            rows = []
+            for y, radius, half in ((-7.55, 0.445, 0.073), (-7.9, 0.42, 0.068), (-8.2, 0.38, 0.058)):
+                m = Vector(c) + Vector((0, y, 0)) + out * radius
+                rows.append([m - across * half, m + out * 0.022, m + across * half, m - out * 0.012])
+            items.append(loft("petal", rows, steel))
+        o = join("Nozzle" + side, items)
+        box_uv([o], set())
+        a, b = bounds(o)
+        pivot(o, (a + b) / 2)
+        moving["Nozzle" + side] = o
+    return moving
+
+
+def missile(x, y, z, mat, dark, length=3.0, radius=0.09):
+    front = y + length / 2
+    items = [turned("m", (x, 0, z), [(y - length / 2, 0), (y - length / 2, radius), (front - 0.35, radius),
+                                     (front - 0.2, radius * 0.85), (front - 0.08, radius * 0.55), (front, 0)], mat, 20),
+             turned("band", (x, 0, z), [(front - 0.55, radius), (front - 0.55, radius * 1.04), (front - 0.48, radius * 1.04),
+                                        (front - 0.48, radius)], dark, 20)]
+    for i in range(4):
+        out = Vector((math.cos(math.tau * (i + 0.5) / 4), 0, math.sin(math.tau * (i + 0.5) / 4)))
+        for at, chord, span in ((y - length / 2 + 0.28, 0.42, 0.2), (front - 0.85, 0.22, 0.1)):
+            root = Vector((x, at, z)) + out * radius * 0.8
+            tip = root + out * span
+            items.append(foil("fin", [(root + Vector((0, chord / 2, 0)), root - Vector((0, chord / 2, 0)), 0.008),
+                                      (tip, tip - Vector((0, chord / 2, 0)), 0.002)], mat,
+                              normal=out.cross(Vector((0, 1, 0)))))
+    return items
+
+
+def jet_stores(skin, white, dark, steel):
+    out = []
+    for s in (-1, 1):
+        out.append(box("tiprail", (s * 6.64, -3.2, 2.3), (0.08, 2.3, 0.1), skin, bevel=0.02))
+        out += missile(s * 6.77, -3.0, 2.3, white, dark, 2.9, 0.07)
+        for x, y in ((3.6, -1.6), (5.1, -2.3)):
+            out.append(foil("pylon", [((s * x, y + 0.8, z), (s * x, y - 0.9, z), 0.05) for z in (1.98, 2.27)], skin,
+                            normal=(1, 0, 0)))
+            out.append(box("rack", (s * x, y, 1.95), (0.11, 1.5, 0.08), skin, bevel=0.02))
+            out += missile(s * x, y, 1.8, white, dark)
+    # Centreline tank, on its pylon.
+    out.append(box("strut", (0, -1.2, 1.5), (0.09, 1.4, 0.22), skin, bevel=0.02))
+    out.append(turned("tank", (0, 0, 1.17), [(-3.5, 0), (-3.3, 0.1), (-2.6, 0.27), (-1.6, 0.32), (0.2, 0.32), (1.0, 0.24),
+                                             (1.5, 0.1), (1.7, 0)], skin, 28))
+    # Probes, blade aerials, gun port, arrester hook and lights.
+    out.append(cylinder("pitot", (0, 9.0, 2.34), (0, 9.55, 2.34), 0.018, steel, 8))
+    for s in (-1, 1):
+        out.append(cylinder("aoa", (s * 0.5, 6.3, 2.3), (s * 0.66, 6.25, 2.3), 0.012, steel, 8))
+        out.append(box("strip", (s * 0.93, -0.2, 2.62), (0.02, 1.1, 0.07), dark, bevel=0.006))
+    for y, z, h in ((6.1, 1.82, -0.2), (-0.1, 3.36, 0.24), (-2.6, 3.1, 0.2)):
+        out.append(foil("blade", [((0, y, z), (0, y - 0.3, z), 0.016), ((0, y - 0.17, z + h), (0, y - 0.3, z + h), 0.006)],
+                        dark, normal=(1, 0, 0)))
+    out.append(box("gunport", (0, 7.05, 2.79), (0.1, 0.42, 0.03), dark, Matrix.Rotation(-0.1, 3, "X"), 0.012))
+    out.append(cylinder("hook", (0, -5.6, 1.66), (0, -7.2, 1.55), 0.045, steel, 12))
+    out.append(box("claw", (0, -7.24, 1.52), (0.14, 0.14, 0.07), dark, bevel=0.015))
+    for x, colour, name in ((-6.6, (0.6, 0.02, 0.02, 1), "lamp_red"), (6.6, (0.02, 0.45, 0.08, 1), "lamp_green")):
+        out.append(box("nav", (x, -2.35, 2.3), (0.07, 0.2, 0.06), material(name, colour, 0.0, 0.2), bevel=0.02))
+    return out
 
 
 def jet():
-    objs = load("jet", 90.0, 1.0)
-    size = recentre(objs)
-
-    def rule(o, c, lo, hi):
-        # The bubble itself is the tinted "side_color" glass; Object_32 is the sill under it.
-        if o.name.startswith("Object_32") or any(
-                m.material and m.material.name == "side_color" for m in o.material_slots):
-            return "Canopy"
-        if o.name.startswith(("Object_21", "Object_22")):
-            return "Nozzle" + ("L" if c.x < 0 else "R")
-        # The all-moving tailplanes are the source's own thin islands aft of the wing.
-        d = hi - lo
-        if c.y < -6.0 and abs(c.x) > 1.5 and d.x > 2.0 and d.y > 3.0 and d.z < 0.15:
-            return "Stab" + ("L" if c.x < 0 else "R")
-        return "Airframe"
-    parts = split(objs, rule, by_island=True)
-    # The source paints the aircraft with scans of printed artwork that carry signatures,
-    # unit badges and national markings. None of it is used: these surfaces get plain
-    # materials of our own and the airframe an atlas that build_textures.py draws.
+    bpy.ops.wm.read_factory_settings(use_empty=True)
     skin = material("airframe", (1, 1, 1, 1), 0.0, 0.6)
-    store = material("ordnance_white", (0.5, 0.51, 0.5, 1), 0.1, 0.5)
-    rename(parts.values(), {
-        "Fa18_R": skin, "Fa18_L": skin, "F15_L": skin, "F15_L.001": skin,
-        "F15_R": store, "F15_R.001": store,
-        "Nato_black": material("cockpit_black", (0.018, 0.019, 0.02, 1), 0.0, 0.7),
-        "Fa18_engine": material("nozzle_steel", (0.2, 0.19, 0.18, 1), 0.85, 0.42),
-        "screen.001": material("cockpit_screen", (0.01, 0.05, 0.03, 1), 0.0, 0.2)})
-    box_uv(parts.values(), set())
+    white = material("ordnance_white", (0.5, 0.51, 0.5, 1), 0.1, 0.5)
+    dark = material("cockpit_black", (0.018, 0.019, 0.02, 1), 0.0, 0.7)
+    grey = material("cockpit_grey", (0.12, 0.13, 0.135, 1), 0.1, 0.6)
+    steel = material("nozzle_steel", (0.2, 0.19, 0.18, 1), 0.85, 0.42)
+    glass = material("canopy_glass", (0.12, 0.16, 0.2, 0.35), 0.6, 0.05)
+    body = jet_body(skin, dark, glass)
+    wings, moving = jet_wings(skin)
+    tails, more = jet_tails(skin)
+    moving.update(more)
+    screen, canopy = jet_canopy(skin, dark, glass)
+    detail = jet_cockpit(dark, grey) + jet_stores(skin, white, dark, steel)
+    nozzles = jet_nozzles(steel, dark)
     lift = 1.05
-    for o in parts.values():
-        o.data.transform(Matrix.Translation((0, 0, lift)))
-    size.z += lift
+    frame = join("Airframe", body + wings + tails + screen + detail)
+    box_uv([frame] + list(moving.values()) + list(nozzles.values()), set())
     bpy.context.view_layer.update()
-    frame = parts["Airframe"]
-    airframe_uv(parts.values())
-    jet_surfaces(frame)
+    airframe_uv([frame] + list(moving.values()))
+    for side in "LR":  # rests deployed, as the gear rests down; gear_up retracts it
+        s = -1.0 if side == "L" else 1.0
+        moving["Flap" + side].data.transform(Matrix.Rotation(FLAP_DEPLOY, 4, Vector((1.0, 0.049 * s, 0.0)).normalized()))
     jet_gear(frame, lift)
-    lo, hi = bounds(parts["Canopy"])
-    pivot(parts["Canopy"], (0, lo.y, lo.z))
-    for n in ("StabL", "StabR"):
-        a, b = bounds(parts[n])
-        pivot(parts[n], (a + b) / 2)
-    for n in ("NozzleL", "NozzleR"):
-        a, b = bounds(parts[n])
-        pivot(parts[n], (a + b) / 2)
-        empty("Exhaust" + n[-1], ((a.x + b.x) / 2, a.y, (a.z + b.z) / 2))
-    nose = max((v.co + frame.location for v in frame.data.vertices), key=lambda v: v.y)
-    empty("CannonMuzzle", (0, nose.y - 0.9, nose.z + 0.35))
-    empty("MissileMuzzleL", (-3.6, 0.0, lift + 0.75))
-    empty("MissileMuzzleR", (3.6, 0.0, lift + 0.75))
+    for side, n in (("L", nozzles["NozzleL"]), ("R", nozzles["NozzleR"])):
+        a, b = bounds(n)
+        empty("Exhaust" + side, ((a.x + b.x) / 2, a.y, (a.z + b.z) / 2))
+    empty("CannonMuzzle", (0, 7.3, 2.82))
+    empty("MissileMuzzleL", (-3.6, 0.0, 1.8))
+    empty("MissileMuzzleR", (3.6, 0.0, 1.8))
     export("jet", "jet", [o for o in bpy.context.scene.objects if not o.parent])
-    lo, hi = bounds(parts["Canopy"])
-    report("jet", size, {"canopy": [[round(v, 2) for v in lo], [round(v, 2) for v in hi]], "lift": lift})
+    lo, hi = bounds(canopy)
+    report("jet", Vector((13.7, 18.6, 4.95)), {"canopy": [[round(v, 2) for v in lo], [round(v, 2) for v in hi]], "lift": lift})
 
 
 # --- gunboat ----------------------------------------------------------------------------
@@ -775,6 +1065,7 @@ def gunboat():
     rename(parts.values(), {n: material("crrc_" + k) for n, k in (("Main", "rubber"), ("Metal", "metal"))})
     a, b = bounds(parts["Outboard"])
     pivot(parts["Outboard"], ((a.x + b.x) / 2, b.y, b.z))
+    propeller(parts["Outboard"])
     # A tiller reaching forward from the motor to the coxswain.
     grip = material("tiller_rubber", (0.02, 0.02, 0.022, 1), 0.0, 0.8)
     root, end = Vector((0, b.y - 0.08, b.z - 0.12)), Vector((0.12, b.y + 0.62, b.z - 0.1))
@@ -835,6 +1126,62 @@ def gunboat():
     empty("Wake", (0, -2.7, 0.2))
     export("gunboat", "gunboat", [o for o in bpy.context.scene.objects if not o.parent])
     report("gunboat", size, {"deck": round(deck, 3)})
+
+
+def propeller(outboard, radius=0.17, blades=3):
+    """The source outboard stops at a bare shaft hub, so the propeller is modelled here. It turns
+    about the shaft (Blender Y) behind the hub."""
+    pts = [outboard.matrix_world @ v.co for v in outboard.data.vertices]
+    zlo, zhi = min(p.z for p in pts), max(p.z for p in pts)
+    low = [p for p in pts if p.z < zlo + 0.35 * (zhi - zlo)]
+    rear = min(p.y for p in low)
+    ring = [p for p in low if p.y < rear + 0.02]
+    cx = (min(p.x for p in ring) + max(p.x for p in ring)) / 2
+    cz = (min(p.z for p in ring) + max(p.z for p in ring)) / 2
+    hub = (max(p.x for p in ring) - min(p.x for p in ring)) / 2 * 0.78
+    centre = Vector((cx, rear - 0.055, cz))
+    alloy = material("prop_alloy", (0.16, 0.165, 0.17, 1), 0.8, 0.35)
+    steps_r, steps_c = 10, 8
+    bits = [cylinder("h", centre + Vector((0, -0.045, 0)), centre + Vector((0, 0.058, 0)), hub, alloy, 28),
+            cylinder("t", centre + Vector((0, -0.068, 0)), centre + Vector((0, -0.045, 0)), hub * 0.55, alloy, 20)]
+    for b in range(blades):
+        bm = bmesh.new()
+        faces = []
+        for side in (-0.003, 0.003):
+            grid = []
+            for i in range(steps_r + 1):
+                f = i / steps_r
+                r = hub * 0.85 + (radius - hub * 0.85) * f
+                # Broad in the middle, rounded off at the tip, twisted flatter towards it.
+                chord = 0.115 * (0.55 + 0.9 * f - 0.85 * f ** 3) * (1.0 if f < 1.0 else 0.7)
+                twist = math.radians(52 - 26 * f)
+                row = []
+                for j in range(steps_c + 1):
+                    c = (j / steps_c - 0.5) * chord
+                    t = math.tau * b / blades + c * math.cos(twist) / r + 0.25 * f * f
+                    thick = side * (1.0 - 0.8 * (2 * j / steps_c - 1) ** 2) * (1.0 - 0.6 * f)
+                    row.append(bm.verts.new((centre.x + r * math.cos(t), centre.y + c * math.sin(twist) + thick,
+                                             centre.z + r * math.sin(t))))
+                grid.append(row)
+            faces.append(grid)
+        front, back = faces
+        for grid in (front, back):
+            for i in range(steps_r):
+                for j in range(steps_c):
+                    bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+        rim = lambda g: [g[0][j] for j in range(steps_c)] + [g[i][steps_c] for i in range(steps_r)] + \
+            [g[steps_r][j] for j in range(steps_c, 0, -1)] + [g[i][0] for i in range(steps_r, 0, -1)]
+        a, c = rim(front), rim(back)
+        for k in range(len(a)):
+            bm.faces.new((a[k], a[(k + 1) % len(a)], c[(k + 1) % len(c)], c[k]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        bits.append(solid("b", bm, alloy))
+    prop = join("Prop", bits)
+    box_uv([prop], set())
+    pivot(prop, centre)
+    attach(prop, outboard)
+    print("PROP centre", tuple(round(v, 3) for v in centre), "hub", round(hub, 3))
+    return prop
 
 
 # --- motorcycle -------------------------------------------------------------------------
