@@ -2241,6 +2241,14 @@
      "clearance": 0.45,
      "height": 1.8,
      "meta": {
+      "grips": {
+       "path": "Model/Lean/Fork",
+       "at": [
+        0.31,
+        0.14,
+        0.09
+       ]
+      },
       "cameras": {
        "third": {
         "distance": 4.5,
