@@ -1,16 +1,19 @@
-Five drivable vehicles for [Fatal Contact](https://github.com/zees-games/game-fatal-contact) (FC): a tank, a utility truck, a military jet, a gunboat and a motorcycle, with models, textures, sounds and definitions for [GameSpice Vehicle](https://github.com/gamespice-platform/vehicle).
+Six drivable vehicles for [Fatal Contact](https://github.com/zees-games/game-fatal-contact) (FC): a tank, a utility truck, a strike jet, a transport helicopter, a gunboat and a motorcycle, with models, textures, sounds and definitions for [GameSpice Vehicle](https://github.com/gamespice-platform/vehicle).
 
 > **Work in progress.** Every vehicle loads and passes the content check. Model detail and handling have not been judged in a real match yet, and the pack is not published.
 
 ## Vehicles
 
-| Vehicle | Seats | Weapons |
-| --- | --- | --- |
-| Tank | driver, gunner | cannon, turret machine gun |
-| Utility truck | driver, front passenger, two rear, gunner | roof machine gun |
-| Jet | pilot | cannon, missiles |
-| Gunboat | driver, gunner, two passengers | deck machine gun |
-| Motorcycle | rider, pillion | none |
+| | Vehicle | Health | Seats | Weapons |
+| --- | --- | --- | --- | --- |
+| <a href="https://raw.githubusercontent.com/zees-games/fc-vehicles/main/docs/img/tank.webp"><img src="https://raw.githubusercontent.com/zees-games/fc-vehicles/main/docs/img/tank_thumb.webp" width="200" alt="Battle tank"></a> | Battle tank | 1500 | driver, machine gunner | cannon, turret machine gun |
+| <a href="https://raw.githubusercontent.com/zees-games/fc-vehicles/main/docs/img/humvee.webp"><img src="https://raw.githubusercontent.com/zees-games/fc-vehicles/main/docs/img/humvee_thumb.webp" width="200" alt="Utility truck"></a> | Utility truck | 600 | driver, front passenger, two rear, roof gunner | roof machine gun |
+| <a href="https://raw.githubusercontent.com/zees-games/fc-vehicles/main/docs/img/jet.webp"><img src="https://raw.githubusercontent.com/zees-games/fc-vehicles/main/docs/img/jet_thumb.webp" width="200" alt="Strike jet"></a> | Strike jet | 500 | pilot | cannon, two missile mounts |
+| <a href="https://raw.githubusercontent.com/zees-games/fc-vehicles/main/docs/img/heli.webp"><img src="https://raw.githubusercontent.com/zees-games/fc-vehicles/main/docs/img/heli_thumb.webp" width="200" alt="Transport helicopter"></a> | Transport helicopter | 450 | pilot, door gunner | door machine gun |
+| <a href="https://raw.githubusercontent.com/zees-games/fc-vehicles/main/docs/img/gunboat.webp"><img src="https://raw.githubusercontent.com/zees-games/fc-vehicles/main/docs/img/gunboat_thumb.webp" width="200" alt="Gunboat"></a> | Gunboat | 700 | driver, gunner, two passengers | deck machine gun |
+| <a href="https://raw.githubusercontent.com/zees-games/fc-vehicles/main/docs/img/motorcycle.webp"><img src="https://raw.githubusercontent.com/zees-games/fc-vehicles/main/docs/img/motorcycle_thumb.webp" width="200" alt="Motorcycle"></a> | Motorcycle | 150 | rider, pillion | none |
+
+The pictures are studio renders of the models.
 
 Seats, health, speed and weapon numbers are defaults in [catalogue.json](addons/fc_vehicles/catalogue.json), which a server can override.
 
@@ -53,6 +56,10 @@ Link `gs_core` and `gs_vehicle` into `addons/`, then run `res://examples/vehicle
 ## Publishing
 
 `bash tools/publish.sh VERSION [publish_pack.sh flags]` publishes `addons/fc_vehicles` through [gs-cloud](https://github.com/gamespice-platform/cloud). Use `--dry-run` first.
+
+## Quality and ongoing improvement
+
+Models, textures, sounds and handling are still being improved. Feedback and bug reports are welcome on the [issue tracker](https://github.com/zees-games/fc-vehicles/issues).
 
 ## Licences
 
