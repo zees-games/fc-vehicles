@@ -64,3 +64,8 @@ Models, textures, sounds and handling are still being improved. Feedback and bug
 ## Licences
 
 The code is [MIT](LICENSE). Models are CC BY 4.0 and sounds are CC0; every source, author and change is in [CREDITS.md](CREDITS.md).
+
+## Documentation
+
+- [`docs/architecture.md`](docs/architecture.md): Anything another game could use goes in an addon, never in a game.
+
