@@ -1,5 +1,7 @@
 Six drivable vehicles for [Fatal Contact](https://github.com/zees-games/game-fatal-contact) (FC): a tank, a utility truck, a strike jet, a transport helicopter, a gunboat and a motorcycle, with models, textures, sounds and definitions for [GameSpice Vehicle](https://github.com/gamespice-platform/vehicle).
 
+Requires Godot 4.7+.
+
 > **Work in progress.** Every vehicle loads and passes the content check. Model detail and handling have not been judged in a real match yet, and the pack is not published.
 
 ## Vehicles
